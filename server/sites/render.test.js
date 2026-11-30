@@ -8,10 +8,11 @@ const { renderPage, REPORTER_TAG } = require("./render");
 const tokens = createTokens("render-test-secret");
 const stub = loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true }).get("_test");
 const CLUES = ["C1", "C2"];
+const KEY = "k3yK3yk3yK3yk3yK3yk3yK";
 const CODE = new RegExp(`^[${ALPHABET}]{${TOKEN_LENGTH}}$`);
 
 function render(pageId, runId = "r_one") {
-  return renderPage(stub, pageId, runId, tokens);
+  return renderPage(stub, pageId, { runId, siteKey: KEY }, tokens);
 }
 
 test("tokens are filled and validate with check()", () => {
@@ -27,7 +28,7 @@ test("tokens are filled and validate with check()", () => {
 
 test("decoys look like tokens but never validate", () => {
   const homeDecoy = /<p class="note">([^<]*)<\/p>/.exec(render("home"))[1];
-  const postDecoy = /<img src="\/img\/other.png" alt="([^"]*)">/.exec(render("post"))[1];
+  const postDecoy = /<img src="[^"]*\/img\/other.png" alt="([^"]*)">/.exec(render("post"))[1];
   for (const decoy of [homeDecoy, postDecoy]) {
     assert.match(decoy, CODE);
     assert.strictEqual(tokens.check("r_one", decoy, CLUES), null);
@@ -67,10 +68,51 @@ test("reporter goes at the top of body when there is no head", () => {
     public: { id: "x", pages: [{ id: "p", path: "/" }] },
     pages: new Map([["p", "<html><body class=\"a\"><p>{{decoy}}</p></body></html>"]]),
   };
-  const html = renderPage(entry, "p", "r_one", tokens);
+  const html = renderPage(entry, "p", { runId: "r_one", siteKey: KEY }, tokens);
   assert.ok(html.startsWith(`<html><body class="a">${REPORTER_TAG}<p>`));
 });
 
 test("unknown page throws", () => {
   assert.throws(() => render("nope"), /no page "nope"/);
+});
+
+test("root-relative links point inside the run's site", () => {
+  const entry = {
+    public: { id: "x", pages: [{ id: "p", path: "/" }] },
+    pages: new Map([["p", [
+      "<head></head>",
+      '<a href="/post/482">a</a>',
+      "<img src='/img/a.png'>",
+      "<form action=/search><button formaction=\"/go\">b</button></form>",
+      '<a HREF = "/caps">c</a>',
+      '<a href="//cdn.example/x">d</a>',
+      '<a href="https://example.com/">e</a>',
+      '<a href="post/1">f</a>',
+      '<!-- old link: <a href="/admin">admin</a> -->',
+    ].join("\n")]]),
+  };
+  const html = renderPage(entry, "p", { runId: "r_one", siteKey: KEY }, tokens);
+  for (const want of [
+    `href="/r/${KEY}/post/482"`,
+    `src='/r/${KEY}/img/a.png'`,
+    `action=/r/${KEY}/search`,
+    `formaction="/r/${KEY}/go"`,
+    `HREF = "/r/${KEY}/caps"`,
+    'href="//cdn.example/x"',
+    'href="https://example.com/"',
+    'href="post/1"',
+    '<!-- old link: <a href="/admin">admin</a> -->',
+  ]) {
+    assert.ok(html.includes(want), want);
+  }
+  // The reporter tag is added after rewriting, so it keeps its own path.
+  assert.ok(html.includes(REPORTER_TAG));
+});
+
+test("stub home page link is rewritten", () => {
+  assert.ok(render("home").includes(`<a href="/r/${KEY}/post/482">`));
+});
+
+test("rendering without a site key throws", () => {
+  assert.throws(() => renderPage(stub, "home", { runId: "r_one" }, tokens), /siteKey/);
 });

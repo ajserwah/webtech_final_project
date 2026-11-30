@@ -93,13 +93,13 @@ test("case pages by site key", { skip: SKIP_DB }, async (t) => {
     assert.strictEqual(res.headers.get("content-security-policy"), "frame-ancestors http://game.example");
     assert.strictEqual(res.headers.get("x-frame-options"), null);
     assert.strictEqual(res.headers.get("set-cookie"), null);
-    assert.strictEqual(await res.text(), renderPage(stub, "home", runId));
+    assert.strictEqual(await res.text(), renderPage(stub, "home", { runId, siteKey }));
   });
 
   await t.test("nested page renders", async () => {
     const res = await fetch(base + `/r/${siteKey}/post/482`);
     assert.strictEqual(res.status, 200);
-    assert.strictEqual(await res.text(), renderPage(stub, "post", runId));
+    assert.strictEqual(await res.text(), renderPage(stub, "post", { runId, siteKey }));
   });
 
   await t.test("missing trailing slash redirects to the home page", async () => {

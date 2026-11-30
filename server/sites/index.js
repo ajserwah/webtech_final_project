@@ -68,7 +68,7 @@ router.get(/^\/r\/([^/]+)(\/.*)$/, async (req, res) => {
     // Shown in an iframe on the game origin, so no X-Frame-Options here.
     "Content-Security-Policy": `frame-ancestors ${gameOrigin()}`,
   });
-  res.type("html").send(renderPage(caseEntry, page.id, run.id));
+  res.type("html").send(renderPage(caseEntry, page.id, { runId: run.id, siteKey }));
 });
 
 module.exports = router;
