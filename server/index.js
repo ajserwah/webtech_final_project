@@ -2,6 +2,12 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const path = require("path");
+const { loadCases } = require("./engine/cases");
+
+// Load and validate every case package once. A broken package stops the server.
+// secret.json stays in memory only: no route serves the cases/ folder.
+const cases = loadCases(path.join(__dirname, "..", "cases"));
+console.log(`Loaded ${cases.size} case(s)`);
 
 // Configure ports
 const PORT_GAME = process.env.PORT_GAME || 3000;
@@ -9,6 +15,7 @@ const PORT_SITES = process.env.PORT_SITES || 3001;
 
 // GAME ORIGIN
 const gameApp = express();
+gameApp.locals.cases = cases;
 const WEB = path.join(__dirname, "..", "web");
 
 // Pages live in web/pages but are served from the root: /play.html, /cases.html
@@ -29,6 +36,7 @@ const io = new Server(gameServer);
 
 // SITES ORIGIN
 const sitesApp = express();
+sitesApp.locals.cases = cases;
 
 // Placeholder case page
 sitesApp.get("/", (req, res) => {
