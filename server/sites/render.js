@@ -1,7 +1,7 @@
 // Renders one case page for one run.
 //
 // PURE and deterministic: the output depends only on the case package, the
-// page id, the run id and TOKEN_SECRET. Nothing is read from or written to the
+// page id, the run (id and site key) and TOKEN_SECRET. Nothing is read from or written to the
 // database, and rendered HTML is never stored. The source-tab endpoint calls
 // renderPage again and must get byte-identical output to what the case site
 // served, so keep this function free of dates, randomness and request data.
@@ -11,6 +11,14 @@
 //   {{decoy}}     -> decoy(runId, n), where n counts decoys across the whole
 //                    case: pages in case.json order, then position in the page.
 //                    So the same run always gets the same decoys on a page.
+//
+// Links: case pages are served under /r/<siteKey>/, but case writers write
+// links the natural way (href="/post/482"). Every href, src, action and
+// formaction that starts with a single "/" gets "/r/<siteKey>" put in front.
+// Protocol-relative ("//...") and full URLs are left alone, and so is text
+// inside HTML comments, so a clue hidden in a comment stays exactly as written.
+// Links built in JavaScript or CSS url() are not rewritten: case pages should
+// use relative paths there.
 
 const defaultTokens = require("../engine/tokens");
 
@@ -18,6 +26,9 @@ const defaultTokens = require("../engine/tokens");
 const SLOT_PATTERN = /\{\{\s*([^}]*?)\s*\}\}/g;
 
 const REPORTER_TAG = '<script src="/reporter.js" defer></script>';
+
+const COMMENT_PATTERN = /(<!--[\s\S]*?-->)/;
+const LINK_ATTR_PATTERN = /(\s(?:href|src|action|formaction)\s*=\s*["']?)\/(?!\/)/gi;
 
 function countDecoys(html) {
   let count = 0;
@@ -47,6 +58,14 @@ function fillSlots(html, runId, offset, tokens) {
   });
 }
 
+function rewriteLinks(html, siteKey) {
+  const prefix = `/r/${siteKey}/`;
+  return html
+    .split(COMMENT_PATTERN)
+    .map((part) => (part.startsWith("<!--") ? part : part.replace(LINK_ATTR_PATTERN, `$1${prefix}`)))
+    .join("");
+}
+
 // Before </head>, else right after <body ...>, else at the very top.
 function injectReporter(html) {
   const head = html.search(/<\/head\s*>/i);
@@ -59,13 +78,15 @@ function injectReporter(html) {
   return REPORTER_TAG + html;
 }
 
-// caseEntry: one value from loadCases(). tokens is only for tests (defaults
-// to the TOKEN_SECRET instance).
-function renderPage(caseEntry, pageId, runId, tokens = defaultTokens) {
+// caseEntry: one value from loadCases(). run: { runId, siteKey }. tokens is
+// only for tests (defaults to the TOKEN_SECRET instance). The reporter tag is
+// added last so its own "/reporter.js" is never rewritten.
+function renderPage(caseEntry, pageId, { runId, siteKey }, tokens = defaultTokens) {
   const html = caseEntry.pages.get(pageId);
   if (html === undefined) throw new Error(`case "${caseEntry.public.id}" has no page "${pageId}"`);
+  if (!siteKey) throw new Error("renderPage needs the run's siteKey");
   const offset = decoyOffset(caseEntry, pageId);
-  return injectReporter(fillSlots(html, runId, offset, tokens));
+  return injectReporter(rewriteLinks(fillSlots(html, runId, offset, tokens), siteKey));
 }
 
 module.exports = { renderPage, REPORTER_TAG };
