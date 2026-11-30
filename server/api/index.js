@@ -12,6 +12,7 @@ api.use(require("./runs").router);
 api.use(require("./clues"));
 api.use(require("./links"));
 api.use(require("./hints").router);
+api.use(require("./source"));
 
 // Keep these two last.
 api.use(notFound);

@@ -31,3 +31,4 @@ Any call can return these, so they don't get a file per endpoint. Same
 - `links.put.clueNotFound`, `links.put.noSuspect`: 422.
 - `clues.save.rateLimited`: 429.
 - `hints.next.noMoreHints`: 409.
+- `source.get.noPage`: 404.
