@@ -12,3 +12,21 @@ real responses have exactly the same keys.
   frontend and backend owners.
 
 The `area.action` part of each name is set per endpoint in `web/js/lib/api.js`.
+
+## Shared errors
+
+Any call can return these, so they don't get a file per endpoint. Same
+`{ "error": { "code", "message" } }` shape.
+
+| Code        | Status | When                                              |
+|-------------|--------|---------------------------------------------------|
+| `signedOut` | 401    | No valid session cookie.                          |
+| `noRun`     | 404    | The run doesn't exist or isn't this player's.     |
+| `badBody`   | 400    | The request body is missing fields or malformed.  |
+| `notFound`  | 404    | Anything else that doesn't exist (case, page).    |
+| `server`    | 500    | Something broke on our side.                      |
+
+## Endpoint-specific statuses
+
+- `links.put.clueNotFound`, `links.put.noSuspect`: 422.
+- `clues.save.rateLimited`: 429.
