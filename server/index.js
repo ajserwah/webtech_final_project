@@ -11,6 +11,9 @@ const PORT_SITES = process.env.PORT_SITES || 3001;
 const gameApp = express();
 const WEB = path.join(__dirname, "..", "web");
 
+// JSON API: body parsing, routes, 404 and error responses all live in server/api.
+gameApp.use("/api", require("./api"));
+
 // Pages live in web/pages but are served from the root: /play.html, /cases.html
 gameApp.use(express.static(path.join(WEB, "pages")));
 // CSS and JS: /css/..., /js/...

@@ -1,0 +1,15 @@
+// Everything under /api on the game origin.
+const express = require("express");
+const { notFound, errorHandler } = require("./errors");
+
+const api = express.Router();
+
+api.use(express.json());
+
+// Routes go here, e.g. api.use("/runs", require("./runs"));
+
+// Keep these two last.
+api.use(notFound);
+api.use(errorHandler);
+
+module.exports = api;
