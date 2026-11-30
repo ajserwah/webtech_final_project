@@ -11,6 +11,7 @@ api.use(require("./auth").router);
 api.use(require("./runs").router);
 api.use(require("./clues"));
 api.use(require("./links"));
+api.use(require("./hints").router);
 
 // Keep these two last.
 api.use(notFound);
