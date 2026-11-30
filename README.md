@@ -14,6 +14,8 @@ npm run dev
 - Game origin: http://localhost:3000 (pages, CSS, JS and later the `/api`)
 - Sites origin: http://localhost:3001 (case websites, shown in an iframe)
 
+To play the stub case in `cases/_test` locally, set `INCLUDE_TEST_CASES=1` in `.env` (off by default).
+
 ## Database
 
 The API stores players and runs in PostgreSQL.

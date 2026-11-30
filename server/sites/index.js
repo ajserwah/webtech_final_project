@@ -1,0 +1,74 @@
+// Case sites on the SITES origin: GET /r/:siteKey/<page path> serves one
+// case page for the run with that site_key, plus /reporter.js.
+//
+// No session middleware here on purpose: case pages must never see the
+// game's login cookie.
+const fs = require("fs");
+const path = require("path");
+const express = require("express");
+const db = require("../db/pool");
+const { pageFile } = require("../engine/cases");
+const { renderPage } = require("./render");
+
+const REPORTER_FILE = path.join(__dirname, "..", "..", "reporter", "reporter.js");
+
+// Site keys are base64url (see newSiteKey in server/api/runs.js).
+const SITE_KEY = /^[A-Za-z0-9_-]{1,64}$/;
+
+const router = express.Router();
+
+function gameOrigin() {
+  return process.env.GAME_ORIGIN || `http://localhost:${process.env.PORT_GAME || 3000}`;
+}
+
+function notFound(res) {
+  res.status(404).type("text/plain").send("Page not found.");
+}
+
+router.use((req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  next();
+});
+
+// Read on every request so edits show up without a restart. (Not sendFile:
+// it refuses any path with a hidden "." folder in it, e.g. a checkout inside one.)
+router.get("/reporter.js", async (req, res) => {
+  const script = await fs.promises.readFile(REPORTER_FILE, "utf8");
+  res.set("Cache-Control", "no-cache");
+  res.type("text/javascript; charset=utf-8").send(script);
+});
+
+// /r/<key> without the trailing slash: send the browser to the home page.
+router.get(/^\/r\/([^/]+)$/, (req, res) => {
+  if (!SITE_KEY.test(req.params[0])) return notFound(res);
+  const query = req.originalUrl.slice(req.originalUrl.split("?")[0].length);
+  res.redirect(301, `/r/${req.params[0]}/${query}`);
+});
+
+router.get(/^\/r\/([^/]+)(\/.*)$/, async (req, res) => {
+  const siteKey = req.params[0];
+  const pagePath = req.params[1];
+  if (!SITE_KEY.test(siteKey)) return notFound(res);
+
+  const { rows } = await db.query("SELECT id, case_id FROM runs WHERE site_key = $1", [siteKey]);
+  if (rows.length === 0) return notFound(res);
+  const run = rows[0];
+
+  const caseEntry = req.app.locals.cases?.get(run.case_id);
+  if (!caseEntry) return notFound(res);
+
+  // Same path -> file mapping as the loader, so "/forum/" and "/forum/index" agree.
+  const file = pageFile(pagePath);
+  const page = file && caseEntry.public.pages.find((p) => pageFile(p.path) === file);
+  if (!page) return notFound(res);
+
+  res.set({
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    // Shown in an iframe on the game origin, so no X-Frame-Options here.
+    "Content-Security-Policy": `frame-ancestors ${gameOrigin()}`,
+  });
+  res.type("html").send(renderPage(caseEntry, page.id, run.id));
+});
+
+module.exports = router;
