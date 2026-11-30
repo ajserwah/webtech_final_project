@@ -10,6 +10,7 @@ api.use(express.json());
 api.use(require("./auth").router);
 api.use(require("./runs").router);
 api.use(require("./clues"));
+api.use(require("./source"));
 
 // Keep these two last.
 api.use(notFound);
