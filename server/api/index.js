@@ -7,6 +7,7 @@ const api = express.Router();
 api.use(express.json());
 
 // Routes go here, e.g. api.use("/runs", require("./runs"));
+api.use(require("./auth").router);
 
 // Keep these two last.
 api.use(notFound);

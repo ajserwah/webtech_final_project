@@ -1,0 +1,1 @@
+{ "error": { "code": "emailTaken", "message": "An account with that email already exists. Try logging in." } }
