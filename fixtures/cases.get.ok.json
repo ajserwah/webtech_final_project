@@ -1,0 +1,25 @@
+{
+  "id": "case-1",
+  "number": 1,
+  "title": "The leaked secret.",
+  "concept": "html",
+  "label": "Tutorial",
+  "theme": "night",
+  "contentNotes": ["Online harassment"],
+  "story": {
+    "summary": "Someone posted Caitlin's secret on CampusGist under an anonymous account. Find out who wrote the post. (Placeholder until Case 1's script is final.)",
+    "amaIntro": "Every page is built by someone, and builders leave notes. Let's see what this one left behind. (Placeholder.)"
+  },
+  "suspects": [
+    { "id": "selina", "name": "Selina Owusu-Mensah", "handle": "@sel_om", "role": "Popular student leader" },
+    { "id": "abena", "name": "Abena Tetteh", "handle": "@abena_t", "role": "Caitlin's first friend on campus" },
+    { "id": "kwesi", "name": "Kwesi", "handle": "@kwesi_a", "role": "Writes a personal blog (placeholder)" }
+  ],
+  "pages": [
+    { "id": "post-482", "title": "CampusGist", "path": "/post/482" },
+    { "id": "library-board", "title": "Library check-in board", "path": "/library/check-in" },
+    { "id": "kwesi-blog", "title": "Kwesi's blog", "path": "/blog" }
+  ],
+  "startPage": "post-482",
+  "clueCount": 3
+}
