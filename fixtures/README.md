@@ -33,6 +33,10 @@ Any call can return these, so they don't get a file per endpoint. Same
 - `clues.save.rateLimited`: 429.
 - `hints.next.noMoreHints`: 409.
 - `source.get.noPage`: 404.
+- `source.byPath.ok`: 200, same shape as `source.get.ok`. `source.byPath.noPage`: 404.
+  `source.byPath.*` is `GET /runs/:runId/source?path=<address>`, see below.
+- `accusation.make.wrong`: `line` may now differ per wrong suspect (the case
+  decides); the shape is unchanged.
 - `accusation.make.noSuspect`: 422.
 - `accusation.make.ok`, `.noProof`, `.wrong`: all 200. Only `ok` (`result: "correct"`)
   has `score` and `lessonCard`, and it closes the run.
@@ -40,3 +44,20 @@ Any call can return these, so they don't get a file per endpoint. Same
   for a locked case.
 - `noCase`: 404 from `GET /cases/:caseId` and `POST /cases/:caseId/runs` for an
   unknown case id (see `runs.create.noCase`).
+
+## Source tab by address (contract change, needs frontend review)
+
+`GET /runs/:runId/source?path=<address>` is new, next to the existing
+`GET /runs/:runId/source/:pageId` (unchanged). `path` is the address the case
+site was asked for without the `/r/<siteKey>` part: a pathname starting with
+`/`, optionally with `?query`, URL-encoded as one parameter, e.g.
+`?path=%2Fline%3Ftime%3D10%253A42`. It is matched the way the case site
+matches it: same query in any order, else the same pathname without a query.
+Some Case 2 pages are not in the case file's `pages` (the player finds them
+by address), so the source tab has to ask by address for those.
+
+- 200: `{ pageId, path, html }` like `source.get.ok`. `path` is the matched
+  page's own path, which may differ from the one asked for (a fallback, or
+  params in another order).
+- 404 `noPage` (`source.byPath.noPage`) when no page matches.
+- 400 `badBody` when `path` is missing or doesn't start with `/`.

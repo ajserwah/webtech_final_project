@@ -1,5 +1,6 @@
-// Case sites on the SITES origin: GET /r/:siteKey/<page path> serves one
-// case page for the run with that site_key, plus /reporter.js.
+// Case sites on the SITES origin: GET /r/:siteKey/<page path>[?query] serves
+// one case page (listed or unlisted) for the run with that site_key, plus
+// /reporter.js.
 //
 // No session middleware here on purpose: case pages must never see the
 // game's login cookie.
@@ -7,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const db = require("../db/pool");
-const { pageFile } = require("../engine/cases");
+const { findPage } = require("../engine/cases");
 const { renderPage } = require("./render");
 
 const REPORTER_FILE = path.join(__dirname, "..", "..", "reporter", "reporter.js");
@@ -57,9 +58,11 @@ router.get(/^\/r\/([^/]+)(\/.*)$/, async (req, res) => {
   const caseEntry = req.app.locals.cases?.get(run.case_id);
   if (!caseEntry) return notFound(res);
 
-  // Same path -> file mapping as the loader, so "/forum/" and "/forum/index" agree.
-  const file = pageFile(pagePath);
-  const page = file && caseEntry.public.pages.find((p) => pageFile(p.path) === file);
+  // Listed and unlisted pages, matched on path and query string (exact, then
+  // the same path with no query). See findPage in server/engine/cases.js.
+  const at = req.originalUrl.indexOf("?");
+  const search = at === -1 ? "" : req.originalUrl.slice(at + 1);
+  const page = findPage(caseEntry, pagePath, search);
   if (!page) return notFound(res);
 
   res.set({

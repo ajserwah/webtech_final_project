@@ -38,8 +38,41 @@ test("decoys look like tokens but never validate", () => {
   assert.strictEqual(postDecoy, tokens.decoy("r_one", 1));
 });
 
+test("decoys on unlisted pages count on after the listed pages", () => {
+  // home has decoy 0, post decoy 1, then the unlisted event-7 has decoy 2.
+  const eventDecoy = /<p class="entry">([^<]*)<\/p>/.exec(render("event-7"))[1];
+  assert.strictEqual(eventDecoy, tokens.decoy("r_one", 2));
+  assert.strictEqual(tokens.check("r_one", eventDecoy, CLUES), null);
+  assert.strictEqual(render("event-7"), render("event-7"));
+  assert.notStrictEqual(render("event-7", "r_one"), render("event-7", "r_two"));
+  assert.ok(render("event-7").includes(`<a href="/r/${KEY}/post/482">`));
+});
+
+test("decoy offsets follow allPages, else the listed pages", () => {
+  const listed = [{ id: "a", path: "/" }, { id: "b", path: "/b" }];
+  const html = new Map([
+    ["a", "<p>{{decoy}}</p>"],
+    ["hidden", "<p>{{decoy}}{{decoy}}</p>"],
+    ["b", "<p>{{decoy}}</p>"],
+  ]);
+  const run = { runId: "r_one", siteKey: KEY };
+  const withHidden = {
+    public: { id: "x", pages: listed },
+    allPages: [...listed, { id: "hidden", path: "/h?x=1", file: "h.html" }],
+    pages: html,
+  };
+  // Listed pages keep their numbers; the unlisted page comes after them.
+  assert.ok(renderPage(withHidden, "b", run, tokens).includes(`<p>${tokens.decoy("r_one", 1)}</p>`));
+  assert.ok(renderPage(withHidden, "hidden", run, tokens)
+    .includes(`<p>${tokens.decoy("r_one", 2)}${tokens.decoy("r_one", 3)}</p>`));
+  // A hand-built entry without allPages only knows its listed pages.
+  const listedOnly = { public: { id: "x", pages: listed }, pages: html };
+  assert.ok(renderPage(listedOnly, "b", run, tokens).includes(`<p>${tokens.decoy("r_one", 1)}</p>`));
+  assert.throws(() => renderPage(listedOnly, "hidden", run, tokens), /no page "hidden"/);
+});
+
 test("output is deterministic", () => {
-  for (const pageId of ["home", "post"]) {
+  for (const pageId of ["home", "post", "event-7"]) {
     assert.strictEqual(render(pageId), render(pageId));
   }
 });

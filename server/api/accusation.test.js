@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { SKIP_DB, startApp, client, fixture, shape, uniqueEmail } = require("./app-for-tests");
-const { scoreRun, judge } = require("./accusation");
+const { SKIP_DB, startApp, loadTestCases, client, fixture, shape, uniqueEmail } = require("./app-for-tests");
+const { scoreRun, judge, accusationLine } = require("./accusation");
 
 // --- No database needed ---
 
@@ -18,6 +18,16 @@ test("judge: wrong suspect, culprit without proof, culprit with every required c
   assert.strictEqual(judge(secret, "s-ben", new Set()), "noProof");
   assert.strictEqual(judge(secret, "s-ben", new Set(["C1"])), "noProof");
   assert.strictEqual(judge(secret, "s-ben", new Set(["C1", "C2", "C3"])), "correct");
+});
+
+test("accusationLine: one wrong line for all, or one per suspect", () => {
+  const shared = { accusation: { correct: "yes", noProof: "prove it", wrong: "no" } };
+  assert.strictEqual(accusationLine(shared, "wrong", "s-ana"), "no");
+  assert.strictEqual(accusationLine(shared, "noProof", "s-ben"), "prove it");
+  const perSuspect = { accusation: { correct: "yes", noProof: "prove it", wrong: { "s-ana": "not Ana", "s-carl": "not Carl" } } };
+  assert.strictEqual(accusationLine(perSuspect, "wrong", "s-ana"), "not Ana");
+  assert.strictEqual(accusationLine(perSuspect, "wrong", "s-carl"), "not Carl");
+  assert.strictEqual(accusationLine(perSuspect, "correct", "s-ben"), "yes");
 });
 
 test("accusing needs a signed-in player", async (t) => {
@@ -228,5 +238,41 @@ test("accusation", { skip: SKIP_DB }, async (t) => {
     }
     assert.deepStrictEqual(await accusationRows(runId), []);
     assert.strictEqual((await runRow(runId)).status, "active");
+  });
+
+  await t.test("a case can give each wrong suspect their own line", async (st) => {
+    // The stub with a third suspect and a wrong line per non-culprit.
+    const cases = loadTestCases();
+    const stub = cases.get("_test");
+    const lines = { "s-ana": "Ana was moderating all night. Look again.", "s-carl": "Carl only lurks. Look again." };
+    cases.set("_test", {
+      ...stub,
+      public: {
+        ...stub.public,
+        suspects: [...stub.public.suspects, { id: "s-carl", name: "Carl", handle: "@carl", role: "Member" }],
+      },
+      secret: { ...stub.secret, accusation: { ...stub.secret.accusation, wrong: lines } },
+    });
+    const perSuspectBase = await startApp(st, { cases });
+    const api = client(perSuspectBase);
+    const email = uniqueEmail("lines");
+    created.push(email);
+    const reg = await api.call("POST", "/auth/register", { displayName: "lines", email, password: "password123" });
+    assert.strictEqual(reg.status, 201);
+
+    const runId = await newRun(api);
+    for (const suspectId of ["s-ana", "s-carl"]) {
+      const res = await accuse(api, runId, { suspectId });
+      assert.strictEqual(res.status, 200);
+      assert.deepStrictEqual(shape(res.body), shape(fixture("accusation.make.wrong")));
+      assert.deepStrictEqual(res.body, { result: "wrong", line: lines[suspectId] });
+    }
+    // The culprit still gets the shared noProof line.
+    const res = await accuse(api, runId, { suspectId: "s-ben" });
+    assert.deepStrictEqual(res.body, {
+      result: "noProof",
+      line: "Good instinct. Now prove it. Which clues in your notebook point to him?",
+    });
+    assert.deepStrictEqual((await accusationRows(runId)).map((row) => row.result), ["wrong", "wrong", "noProof"]);
   });
 });
