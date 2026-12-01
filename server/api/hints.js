@@ -77,4 +77,4 @@ router.post("/runs/:runId/hints", requireUser, async (req, res) => {
   res.json(hint);
 });
 
-module.exports = { router, hintCost, nextHintClue };
+module.exports = { router, hintCost, nextHintClue, runClosed };

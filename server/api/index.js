@@ -13,6 +13,7 @@ api.use(require("./clues"));
 api.use(require("./links"));
 api.use(require("./hints").router);
 api.use(require("./source"));
+api.use(require("./accusation").router);
 
 // Keep these two last.
 api.use(notFound);
