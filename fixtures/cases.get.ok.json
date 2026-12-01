@@ -11,10 +11,24 @@
     "amaIntro": "Every page is built by someone, and builders leave notes. Let's see what this one left behind. (Placeholder.)"
   },
   "suspects": [
-    { "id": "selina", "name": "Selina Owusu-Mensah", "handle": "@sel_om", "role": "Popular student leader" },
-    { "id": "abena", "name": "Abena Tetteh", "handle": "@abena_t", "role": "Caitlin's first friend on campus" },
-    { "id": "kwesi", "name": "Kwesi", "handle": "@kwesi_a", "role": "Writes a personal blog (placeholder)" }
+    { "id": "selina", "name": "Selina Owusu-Mensah", "handle": "@sel_om", "role": "Popular student leader",
+      "statement": "I barely know Caitlin. Why would I waste my time posting about her? (Placeholder.)" },
+    { "id": "abena", "name": "Abena Tetteh", "handle": "@abena_t", "role": "Caitlin's first friend on campus",
+      "statement": "Caitlin told me everything. I would never share it. (Placeholder.)" },
+    { "id": "kwesi", "name": "Kwesi", "handle": "@kwesi_a", "role": "Writes a personal blog (placeholder)",
+      "statement": "I write about my own life, not anyone else's. (Placeholder.)" }
   ],
+  "witnesses": [
+    { "name": "Caitlin", "role": "Whose secret was posted",
+      "statement": "Only a few people knew. Now the whole campus does. (Placeholder.)" }
+  ],
+  "tools": ["source"],
+  "ama": {
+    "tutorial": [
+      "This is the Page Source viewer. It shows the HTML the page was built from, not just what appears on screen. (Placeholder.)",
+      "Builders leave comments in the source that never show on the page. Look for lines that start with <!--. (Placeholder.)"
+    ]
+  },
   "pages": [
     { "id": "post-482", "title": "CampusGist", "path": "/post/482" },
     { "id": "library-board", "title": "Library check-in board", "path": "/library/check-in" },

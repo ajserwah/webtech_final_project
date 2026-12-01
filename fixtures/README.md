@@ -66,3 +66,16 @@ by address), so the source tab has to ask by address for those.
 
 `badges` is `[ { badgeId, earnedAt } ]`, newest first, and empty for a new
 player. Only ids come from the API: badge names, art and rules live in code.
+
+## Case file fields (contract change, needs frontend review)
+
+`cases.get.ok` now shows every field a case file can carry:
+
+- `suspects[].statement`: what each suspect says, shown before the player investigates.
+- `witnesses`: `[ { name, role, statement } ]`, people who aren't suspects.
+- `tools`: the Toolkit tabs this case unlocks, e.g. `["source"]` for Case 1, `["source", "url"]` for Case 2.
+- `ama.tutorial`: Ama's lines introducing the case's new tool, in order.
+
+All four are optional in a case package, so a real case may leave one out.
+Case 1's values are placeholders until its script is final. `cases.list.ok`
+now gives Case 2 its real concept, `urls`.
