@@ -23,6 +23,7 @@ Any call can return these, so they don't get a file per endpoint. Same
 | `signedOut` | 401    | No valid session cookie.                          |
 | `noRun`     | 404    | The run doesn't exist or isn't this player's.     |
 | `badBody`   | 400    | The request body is missing fields or malformed.  |
+| `runClosed` | 409    | The run is closed (solved). Any call that changes a run: clues, links, hints, accusation. |
 | `notFound`  | 404    | Anything else that doesn't exist (case, page).    |
 | `server`    | 500    | Something broke on our side.                      |
 
@@ -32,3 +33,6 @@ Any call can return these, so they don't get a file per endpoint. Same
 - `clues.save.rateLimited`: 429.
 - `hints.next.noMoreHints`: 409.
 - `source.get.noPage`: 404.
+- `accusation.make.noSuspect`: 422.
+- `accusation.make.ok`, `.noProof`, `.wrong`: all 200. Only `ok` (`result: "correct"`)
+  has `score` and `lessonCard`, and it closes the run.

@@ -115,6 +115,19 @@ test("refuses required clue that does not exist", () => {
   assertRefused(({ edit }) => edit("secret.json", (s) => { s.requiredClues.push("C9"); }), /required clue "C9"/);
 });
 
+test("refuses missing or incomplete accusation lines", () => {
+  assertRefused(({ edit }) => edit("secret.json", (s) => { delete s.accusation; }), /secret\.json needs an "accusation" object/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { delete s.accusation.noProof; }), /secret\.json accusation needs a non-empty string "noProof"/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { s.accusation.wrong = " "; }), /accusation needs a non-empty string "wrong"/);
+});
+
+test("refuses missing or broken lesson card", () => {
+  assertRefused(({ edit }) => edit("secret.json", (s) => { delete s.lessonCard; }), /secret\.json needs a "lessonCard" object/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { delete s.lessonCard.title; }), /lessonCard needs a non-empty string "title"/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { s.lessonCard.parts = []; }), /lessonCard needs "parts"/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { s.lessonCard.parts = ["ok", 3]; }), /lessonCard needs "parts"/);
+});
+
 test("refuses unsupported clue location", () => {
   assertRefused(({ edit }) => edit("secret.json", (s) => { s.clues[0].location = "dns"; }), /clue C1 has unsupported location "dns"/);
 });
@@ -151,4 +164,6 @@ test("refuses secret-only keys in case.json", () => {
   assertRefused(({ edit }) => edit("case.json", (c) => { c.culprit = "s-ben"; }), /case\.json contains secret-only key "culprit"/);
   assertRefused(({ edit }) => edit("case.json", (c) => { c.story.clues = []; }), /case\.json\.story contains secret-only key "clues"/);
   assertRefused(({ edit }) => edit("case.json", (c) => { c.requiredClues = ["C1"]; }), /secret-only key "requiredClues"/);
+  assertRefused(({ edit }) => edit("case.json", (c) => { c.lessonCard = { title: "t", parts: ["p"] }; }), /secret-only key "lessonCard"/);
+  assertRefused(({ edit }) => edit("case.json", (c) => { c.story.accusation = {}; }), /secret-only key "accusation"/);
 });

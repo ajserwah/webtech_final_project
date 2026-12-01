@@ -6,7 +6,10 @@
 // A package is:
 //   case.json    public, may reach the browser, must not hold anything that solves the case
 //   secret.json  server only: { culprit, requiredClues: [ids], clues: [{ id, page,
-//                location, notebookText, amaReaction, hints?: [strings] }] }
+//                location, notebookText, amaReaction, hints?: [strings] }],
+//                accusation: { correct, noProof, wrong }, lessonCard: { title, parts: [strings] } }
+//                accusation holds what Ama says for each accusation result; lessonCard
+//                is shown when the case is solved.
 //   site/        the case site's HTML pages
 //
 // Page path -> file mapping (relative to site/):
@@ -28,7 +31,7 @@ const LOCATIONS = [
   "local-storage", "console", "api-field", "metadata", "base64",
 ];
 
-const SECRET_KEYS = ["culprit", "requiredClues", "clues"];
+const SECRET_KEYS = ["culprit", "requiredClues", "clues", "accusation", "lessonCard"];
 
 const SLOT_PATTERN = /\{\{\s*([^}]*?)\s*\}\}/g;
 
@@ -207,6 +210,18 @@ function checkSecret(secret, pub, fail) {
   }
   for (const id of secret.requiredClues) {
     if (!clueIds.has(id)) fail(`required clue "${id}" is not in secret.json clues`);
+  }
+
+  if (!isObject(secret.accusation)) fail('secret.json needs an "accusation" object');
+  for (const key of ["correct", "noProof", "wrong"]) {
+    requireText(secret.accusation, key, "secret.json accusation", fail);
+  }
+
+  if (!isObject(secret.lessonCard)) fail('secret.json needs a "lessonCard" object');
+  requireText(secret.lessonCard, "title", "secret.json lessonCard", fail);
+  if (!Array.isArray(secret.lessonCard.parts) || secret.lessonCard.parts.length === 0
+    || !secret.lessonCard.parts.every(isText)) {
+    fail('secret.json lessonCard needs "parts" as a non-empty array of strings');
   }
 
   if (pub.clueCount !== secret.clues.length) {
