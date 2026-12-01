@@ -1,0 +1,23 @@
+{
+  "id": "_test",
+  "number": 99,
+  "title": "The test case.",
+  "concept": "html",
+  "label": "Test",
+  "theme": "night",
+  "contentNotes": [],
+  "story": {
+    "summary": "A tiny case used only by the loader tests.",
+    "amaIntro": "Someone broke the test forum. Find out who."
+  },
+  "suspects": [
+    { "id": "s-ana", "name": "Ana", "handle": "@ana", "role": "Moderator" },
+    { "id": "s-ben", "name": "Ben", "handle": "@ben", "role": "Member" }
+  ],
+  "pages": [
+    { "id": "home", "title": "Home", "path": "/" },
+    { "id": "post", "title": "Post 482", "path": "/post/482" }
+  ],
+  "startPage": "home",
+  "clueCount": 2
+}
