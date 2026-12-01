@@ -36,3 +36,7 @@ Any call can return these, so they don't get a file per endpoint. Same
 - `accusation.make.noSuspect`: 422.
 - `accusation.make.ok`, `.noProof`, `.wrong`: all 200. Only `ok` (`result: "correct"`)
   has `score` and `lessonCard`, and it closes the run.
+- `cases.get.locked`: 403 `locked`. Also returned by `POST /cases/:caseId/runs`
+  for a locked case.
+- `noCase`: 404 from `GET /cases/:caseId` and `POST /cases/:caseId/runs` for an
+  unknown case id (see `runs.create.noCase`).

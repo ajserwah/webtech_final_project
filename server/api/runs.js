@@ -5,6 +5,7 @@ const db = require("../db/pool");
 const { ApiError } = require("./errors");
 const { validate } = require("./validate");
 const { requireUser } = require("./auth");
+const { requireUnlocked } = require("./cases");
 
 const MODES = ["story", "timed", "hard"];
 
@@ -53,10 +54,7 @@ router.post("/cases/:caseId/runs", requireUser, async (req, res) => {
   validate({ mode }, { mode: MODES });
 
   const caseId = req.params.caseId;
-  if (!req.app.locals.cases?.has(caseId)) {
-    throw new ApiError(404, "noCase", "There is no case with that id.");
-  }
-  // TODO: locked-case rule (case N needs a closed run of case N-1) is another ticket.
+  await requireUnlocked(req.app.locals.cases, caseId, req.user.id);
 
   const runId = newRunId();
   const siteKey = newSiteKey();
