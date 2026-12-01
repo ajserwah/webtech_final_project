@@ -31,7 +31,7 @@ function newSiteKey() {
 // run ids can't be probed.
 async function findOwnRun(runId, userId) {
   const { rows } = await db.query(
-    "SELECT id, case_id, mode, status, score FROM runs WHERE id = $1 AND user_id = $2",
+    "SELECT id, case_id, site_key, mode, status, score FROM runs WHERE id = $1 AND user_id = $2",
     [runId, userId],
   );
   if (rows.length === 0) throw noRun();
