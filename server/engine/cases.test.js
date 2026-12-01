@@ -166,6 +166,31 @@ test("refuses clueCount mismatch", () => {
   assertRefused(({ edit }) => edit("case.json", (c) => { c.clueCount = 3; }), /clueCount is 3 but secret\.json has 2 clues/);
 });
 
+test("optional case-file fields are checked when present", () => {
+  const edit = (fn) => (c) => c.edit("case.json", fn);
+  assertRefused(edit((d) => { d.suspects[0].statement = " "; }), /suspects\[0\] needs a non-empty string "statement"/);
+  assertRefused(edit((d) => { d.witnesses = {}; }), /"witnesses" must be an array/);
+  assertRefused(edit((d) => { d.witnesses = [{ name: "Cleo", role: "Member" }]; }), /witnesses\[0\] needs a non-empty string "statement"/);
+  assertRefused(edit((d) => { d.tools = "source"; }), /"tools" must be an array of strings/);
+  assertRefused(edit((d) => { d.tools = ["source", ""]; }), /"tools" must be an array of strings/);
+  assertRefused(edit((d) => { d.ama = { tutorial: [] }; }), /ama needs "tutorial"/);
+  assertRefused(edit((d) => { d.ama = []; }), /"ama" must be an object/);
+});
+
+test("the optional case-file fields can be left out", () => {
+  const root = brokenCopy(({ edit }) => edit("case.json", (d) => {
+    for (const s of d.suspects) delete s.statement;
+    delete d.witnesses;
+    delete d.tools;
+    delete d.ama;
+  }));
+  try {
+    assert.ok(loadCases(root, { includeUnderscore: true }).get("_test"));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("refuses secret-only keys in case.json", () => {
   assertRefused(({ edit }) => edit("case.json", (c) => { c.culprit = "s-ben"; }), /case\.json contains secret-only key "culprit"/);
   assertRefused(({ edit }) => edit("case.json", (c) => { c.story.clues = []; }), /case\.json\.story contains secret-only key "clues"/);

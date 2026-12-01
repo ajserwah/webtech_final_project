@@ -161,9 +161,12 @@ function checkPublic(pub, folder, fail) {
     for (const key of ["id", "name", "handle", "role"]) {
       requireText(suspect, key, `case.json suspects[${i}]`, fail);
     }
+    if (suspect.statement !== undefined) requireText(suspect, "statement", `case.json suspects[${i}]`, fail);
     if (suspectIds.has(suspect.id)) fail(`duplicate suspect id "${suspect.id}"`);
     suspectIds.add(suspect.id);
   });
+
+  checkOptionalPublic(pub, fail);
 
   if (!Array.isArray(pub.pages) || pub.pages.length === 0) {
     fail('case.json needs a non-empty "pages" array');
@@ -171,6 +174,30 @@ function checkPublic(pub, folder, fail) {
   checkPageEntries(pub.pages, "case.json pages", fail);
   if (!pub.pages.some((page) => page.id === pub.startPage)) {
     fail(`startPage "${pub.startPage}" is not a page in case.json`);
+  }
+}
+
+// Optional case-file fields the frontend shows: witnesses, the Toolkit tabs a
+// case unlocks, and Ama's tutorial lines. Each is checked only when present.
+function checkOptionalPublic(pub, fail) {
+  if (pub.witnesses !== undefined) {
+    if (!Array.isArray(pub.witnesses)) fail('case.json "witnesses" must be an array');
+    pub.witnesses.forEach((witness, i) => {
+      if (!isObject(witness)) fail(`case.json witnesses[${i}] must be an object`);
+      for (const key of ["name", "role", "statement"]) {
+        requireText(witness, key, `case.json witnesses[${i}]`, fail);
+      }
+    });
+  }
+  if (pub.tools !== undefined && (!Array.isArray(pub.tools) || !pub.tools.every(isText))) {
+    fail('case.json "tools" must be an array of strings');
+  }
+  if (pub.ama !== undefined) {
+    if (!isObject(pub.ama)) fail('case.json "ama" must be an object');
+    const { tutorial } = pub.ama;
+    if (!Array.isArray(tutorial) || tutorial.length === 0 || !tutorial.every(isText)) {
+      fail('case.json ama needs "tutorial" as a non-empty array of strings');
+    }
   }
 }
 
