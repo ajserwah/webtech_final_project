@@ -54,13 +54,52 @@
       "statement": "At the prayer the screen said 110. The slips say 480. I thought the sensor was faulty, so I asked Gifty to check the count."
     }
   ],
+  "tools": [
+    "source",
+    "url"
+  ],
+  "ama": {
+    "tutorial": [
+      "Your headphones just picked up a new frequency. This is the URL reader. It takes a web address apart so you can see what is in it.",
+      "Look at evergreenchapel.example/event?basket=2&event=6. The part before the question mark says which page. After it come labels with values: basket is 2 and event is 6. An ampersand separates them. The page uses these values to decide what to show you.",
+      "Because the values are in the address, you can change them. A page that is not linked from anywhere can still be there.",
+      "Some forms put what you type into the address too. Watch the address bar when you press the button.",
+      "Open the event log for basket 2 and look at the event numbers. Do they go in order? Now open event 6 and look at its address. What would happen if you changed that number?"
+    ]
+  },
   "pages": [
-    { "id": "home", "title": "Evergreen Chapel members' portal", "path": "/" },
-    { "id": "report", "title": "Pastor's report", "path": "/report" },
-    { "id": "basket-2", "title": "Basket 2 giving log", "path": "/basket?id=2", "file": "basket/2.html" },
-    { "id": "line", "title": "Ushers' line chart", "path": "/line" },
-    { "id": "cards-esi", "title": "Usher card log: Esi Aidoo", "path": "/cards?name=esi", "file": "cards/esi.html" },
-    { "id": "counting", "title": "Counting room", "path": "/counting" }
+    {
+      "id": "home",
+      "title": "Evergreen Chapel members' portal",
+      "path": "/"
+    },
+    {
+      "id": "report",
+      "title": "Pastor's report",
+      "path": "/report"
+    },
+    {
+      "id": "basket-2",
+      "title": "Basket 2 giving log",
+      "path": "/basket?id=2",
+      "file": "basket/2.html"
+    },
+    {
+      "id": "line",
+      "title": "Ushers' line chart",
+      "path": "/line"
+    },
+    {
+      "id": "cards-esi",
+      "title": "Usher card log: Esi Aidoo",
+      "path": "/cards?name=esi",
+      "file": "cards/esi.html"
+    },
+    {
+      "id": "counting",
+      "title": "Counting room",
+      "path": "/counting"
+    }
   ],
   "startPage": "home",
   "clueCount": 4
