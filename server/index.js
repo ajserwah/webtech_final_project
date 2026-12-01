@@ -13,7 +13,10 @@ const { createSession } = require("./api/session");
 
 // Load and validate every case package once. A broken package stops the server.
 // secret.json stays in memory only: no route serves the cases/ folder.
-const cases = loadCases(path.join(__dirname, "..", "cases"));
+// INCLUDE_TEST_CASES=1 also loads cases/_test (local development only).
+const cases = loadCases(path.join(__dirname, "..", "cases"), {
+  includeUnderscore: process.env.INCLUDE_TEST_CASES === "1",
+});
 console.log(`Loaded ${cases.size} case(s)`);
 
 // Configure ports
@@ -50,6 +53,9 @@ const io = new Server(gameServer);
 // SITES ORIGIN
 const sitesApp = express();
 sitesApp.locals.cases = cases;
+
+// Case pages: /r/<siteKey>/<page path>, plus /reporter.js. No session here.
+sitesApp.use(require("./sites"));
 
 // Placeholder case page
 sitesApp.get("/", (req, res) => {
