@@ -15,8 +15,11 @@ const SKIP_DB = TEST_DB ? false : "set TEST_DATABASE_URL to run database tests";
 const { createSession } = require("./session");
 const api = require("./index");
 
+// Only the stub cases (folders starting with "_"). Real cases are left out so
+// the unlock rule never locks the stub behind a real case with a lower number.
 function loadTestCases() {
-  return loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true });
+  const all = loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true });
+  return new Map([...all].filter(([id]) => id.startsWith("_")));
 }
 
 // Starts a game-origin-like app (session + /api, with the stub case) on a free port.

@@ -1,0 +1,67 @@
+{
+  "id": "case-2",
+  "number": 2,
+  "title": "The Missing Offering",
+  "concept": "urls",
+  "label": "Medium",
+  "theme": "dusk",
+  "contentNotes": [
+    "Theft of church money by someone in debt"
+  ],
+  "story": {
+    "summary": "On Sunday, the screen on basket 2 at Evergreen Chapel showed far less money than the usher's envelope slips said it should, and nobody can explain why.",
+    "amaIntro": "Detective, the elders of Evergreen Chapel asked me to look into this quietly. GH₵370 is missing from basket 2, and the basket records the amount but never the person. Read the statements first. Then I will show you a new tool."
+  },
+  "suspects": [
+    {
+      "id": "esi",
+      "name": "Esi Aidoo",
+      "handle": "@esi_aidoo",
+      "role": "Collector, basket 1",
+      "statement": "I carried basket 1 down the left aisle and never touched basket 2. When money goes missing, everyone looks at the collectors first. It is not fair."
+    },
+    {
+      "id": "yaw",
+      "name": "Yaw Boateng",
+      "handle": "@yaw_boateng",
+      "role": "Collector, basket 2",
+      "statement": "I held basket 2 from the first minute to the last. It never left my sight."
+    },
+    {
+      "id": "gifty",
+      "name": "Gifty Asare",
+      "handle": "@gifty_asare",
+      "role": "Treasurer",
+      "statement": "I only count what is brought to me. I started after the service. If the money was already gone, it was gone before it reached me."
+    },
+    {
+      "id": "kofi",
+      "name": "Kofi Darko",
+      "handle": "@kofi_darko",
+      "role": "Church member",
+      "statement": "I gave my offering right at the end of the collection, just before the prayer. I did not go near basket 2 before then. Times are hard for everyone, but I would never steal from the church."
+    }
+  ],
+  "witnesses": [
+    {
+      "name": "Comfort Lartey",
+      "role": "Usher",
+      "statement": "Kofi asked me last week if I knew anyone who could lend him money. He looked worried. I told him to speak to the pastor."
+    },
+    {
+      "name": "Pastor Daniel Quartey",
+      "role": "Reported the shortfall",
+      "statement": "At the prayer the screen said 110. The slips say 480. I thought the sensor was faulty, so I asked Gifty to check the count."
+    }
+  ],
+  "pages": [
+    { "id": "home", "title": "Evergreen Chapel members' portal", "path": "/" },
+    { "id": "report", "title": "Pastor's report", "path": "/report" },
+    { "id": "basket-2", "title": "Basket 2 giving log", "path": "/basket?id=2", "file": "basket/2.html" },
+    { "id": "line", "title": "Ushers' line chart", "path": "/line" },
+    { "id": "cards-esi", "title": "Usher card log: Esi Aidoo", "path": "/cards?name=esi", "file": "cards/esi.html" },
+    { "id": "counting", "title": "Counting room", "path": "/counting" }
+  ],
+  "startPage": "home",
+  "clueCount": 4
+}
