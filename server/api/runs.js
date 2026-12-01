@@ -38,6 +38,16 @@ async function findOwnRun(runId, userId) {
   return rows[0];
 }
 
+// A run's evidence board links, in a stable order. Shared with links.js so
+// GET /runs/:runId and the link routes always agree.
+async function listLinks(runId) {
+  const { rows } = await db.query(
+    "SELECT clue_id, suspect_id FROM links WHERE run_id = $1 ORDER BY clue_id, suspect_id",
+    [runId],
+  );
+  return rows.map((row) => ({ clueId: row.clue_id, suspectId: row.suspect_id }));
+}
+
 router.post("/cases/:caseId/runs", requireUser, async (req, res) => {
   const { mode = "story" } = validate(req.body, { mode: "string?" });
   validate({ mode }, { mode: MODES });
@@ -65,7 +75,7 @@ router.get("/runs/:runId", requireUser, async (req, res) => {
 
   const [clues, links, hints] = await Promise.all([
     db.query("SELECT clue_id, found_at FROM found_clues WHERE run_id = $1 ORDER BY found_at, clue_id", [run.id]),
-    db.query("SELECT clue_id, suspect_id FROM links WHERE run_id = $1 ORDER BY clue_id, suspect_id", [run.id]),
+    listLinks(run.id),
     db.query("SELECT count(*)::int AS count FROM hints_used WHERE run_id = $1", [run.id]),
   ]);
 
@@ -79,10 +89,10 @@ router.get("/runs/:runId", requireUser, async (req, res) => {
       notebookText: notebookText.get(row.clue_id) ?? null,
       foundAt: row.found_at.toISOString(),
     })),
-    links: links.rows.map((row) => ({ clueId: row.clue_id, suspectId: row.suspect_id })),
+    links,
     hintsUsed: hints.rows[0].count,
     score: run.score,
   });
 });
 
-module.exports = { router, findOwnRun };
+module.exports = { router, findOwnRun, listLinks };
