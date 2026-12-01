@@ -14,6 +14,17 @@ npm run dev
 - Game origin: http://localhost:3000 (pages, CSS, JS and later the `/api`)
 - Sites origin: http://localhost:3001 (case websites, shown in an iframe)
 
+## Database
+
+The API stores players and runs in PostgreSQL.
+
+1. Install PostgreSQL and start it (macOS: `brew install postgresql@16 && brew services start postgresql@16`; others: https://www.postgresql.org/download/).
+2. Create a database: `createdb case_closed`
+3. Copy `.env.example` to `.env` and set `DATABASE_URL`, for example `DATABASE_URL=postgres://localhost:5432/case_closed` (add `user:password@` if your setup needs it).
+4. Create the tables: `npm run db:setup`
+
+`server/db/schema.sql` is safe to run again; it only creates what is missing.
+
 ## Fake data
 
 Open any page with `?fake` and `web/js/lib/api.js` reads example responses from `fixtures/` instead of the server, so the frontend can be built before the endpoints exist. Name an outcome to see it: `/play.html?fake=clues.save.notEvidence`. See `fixtures/README.md`.
