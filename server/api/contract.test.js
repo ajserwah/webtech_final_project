@@ -72,7 +72,15 @@ const CONTRACTS = [
   {
     fixture: "me.get.ok",
     status: 200,
-    produce: (h) => h.player.call("GET", "/me"),
+    // Give the player a badge first so the badges array has an item to compare.
+    produce: async (h) => {
+      const me = await h.player.call("GET", "/me");
+      await require("../db/pool").query(
+        "INSERT INTO badges (user_id, badge_id) VALUES ($1, 'first-case') ON CONFLICT DO NOTHING",
+        [me.body.player.id],
+      );
+      return h.player.call("GET", "/me");
+    },
   },
   {
     fixture: "me.get.signedOut",

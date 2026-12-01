@@ -61,3 +61,8 @@ by address), so the source tab has to ask by address for those.
   params in another order).
 - 404 `noPage` (`source.byPath.noPage`) when no page matches.
 - 400 `badBody` when `path` is missing or doesn't start with `/`.
+
+## Badges on `me.get.ok` (contract change, needs frontend review)
+
+`badges` is `[ { badgeId, earnedAt } ]`, newest first, and empty for a new
+player. Only ids come from the API: badge names, art and rules live in code.

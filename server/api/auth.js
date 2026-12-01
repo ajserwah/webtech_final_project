@@ -139,9 +139,16 @@ router.post("/auth/logout", async (req, res) => {
   res.json({ ok: true });
 });
 
-router.get("/me", requireUser, (req, res) => {
-  // Badges come with a later ticket.
-  res.json({ player: req.user, badges: [] });
+// Badge ids only: names, art and the rules for earning them live in code.
+router.get("/me", requireUser, async (req, res) => {
+  const { rows } = await db.query(
+    "SELECT badge_id, earned_at FROM badges WHERE user_id = $1 ORDER BY earned_at DESC, badge_id",
+    [req.user.id],
+  );
+  res.json({
+    player: req.user,
+    badges: rows.map((row) => ({ badgeId: row.badge_id, earnedAt: row.earned_at.toISOString() })),
+  });
 });
 
 module.exports = { router, requireUser };
