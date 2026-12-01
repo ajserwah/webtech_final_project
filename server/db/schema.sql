@@ -72,3 +72,42 @@ CREATE TABLE IF NOT EXISTS accusations (
 );
 
 CREATE INDEX IF NOT EXISTS accusations_run_id_idx ON accusations (run_id);
+
+-- Suspect chat (Jeffrey's feature). One row per message, the player's and the
+-- suspect's replies alike. The per-case message cap counts the player's rows.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id         SERIAL PRIMARY KEY,
+  run_id     TEXT NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+  suspect_id TEXT NOT NULL,
+  role       TEXT NOT NULL CHECK (role IN ('player', 'suspect')),
+  text       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS chat_messages_run_id_idx ON chat_messages (run_id, created_at);
+
+-- Badges a player has earned. Badge rules and names live in code; a badge is
+-- earned once per player.
+CREATE TABLE IF NOT EXISTS badges (
+  user_id   INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  badge_id  TEXT NOT NULL,
+  earned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, badge_id)
+);
+
+-- Team mode (built later): a team plays one case together, joined by code.
+CREATE TABLE IF NOT EXISTS teams (
+  id         SERIAL PRIMARY KEY,
+  case_id    TEXT NOT NULL,
+  join_code  TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS team_members (
+  team_id   INTEGER NOT NULL REFERENCES teams (id) ON DELETE CASCADE,
+  user_id   INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (team_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS team_members_user_id_idx ON team_members (user_id);

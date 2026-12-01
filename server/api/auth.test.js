@@ -88,9 +88,23 @@ test("accounts and sessions", { skip: SKIP_DB }, async (t) => {
 
     const me = await api.call("GET", "/me");
     assert.strictEqual(me.status, 200);
-    assert.deepStrictEqual(shape(me.body), shape(fixture("me.get.ok")));
+    assert.deepStrictEqual(shape(me.body.player), shape(fixture("me.get.ok").player));
     assert.deepStrictEqual(me.body.player, res.body.player);
-    assert.deepStrictEqual(me.body.badges, []);
+    assert.deepStrictEqual(me.body.badges, [], "a new player has no badges");
+
+    // Earned badges come back newest first, in the fixture's shape.
+    const id = res.body.player.id;
+    await db.query(
+      `INSERT INTO badges (user_id, badge_id, earned_at) VALUES
+         ($1, 'first-case', '2026-11-21T10:30:00Z'), ($1, 'no-hints', '2026-11-22T09:00:00Z')`,
+      [id],
+    );
+    const withBadges = await api.call("GET", "/me");
+    assert.deepStrictEqual(shape(withBadges.body), shape(fixture("me.get.ok")));
+    assert.deepStrictEqual(withBadges.body.badges, [
+      { badgeId: "no-hints", earnedAt: "2026-11-22T09:00:00.000Z" },
+      { badgeId: "first-case", earnedAt: "2026-11-21T10:30:00.000Z" },
+    ]);
   });
 
   await t.test("stores a bcrypt hash, not the password", async () => {
