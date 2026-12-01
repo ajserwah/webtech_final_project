@@ -32,3 +32,7 @@ Any call can return these, so they don't get a file per endpoint. Same
 - `clues.save.rateLimited`: 429.
 - `hints.next.noMoreHints`: 409.
 - `source.get.noPage`: 404.
+- `cases.get.locked`: 403 `locked`. Also returned by `POST /cases/:caseId/runs`
+  for a locked case.
+- `noCase`: 404 from `GET /cases/:caseId` and `POST /cases/:caseId/runs` for an
+  unknown case id (see `runs.create.noCase`).
