@@ -85,4 +85,4 @@ router.get("/runs/:runId", requireUser, async (req, res) => {
   });
 });
 
-module.exports = router;
+module.exports = { router, findOwnRun };

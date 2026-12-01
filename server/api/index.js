@@ -8,7 +8,8 @@ api.use(express.json());
 
 // Routes go here, e.g. api.use("/runs", require("./runs"));
 api.use(require("./auth").router);
-api.use(require("./runs"));
+api.use(require("./runs").router);
+api.use(require("./clues"));
 
 // Keep these two last.
 api.use(notFound);
