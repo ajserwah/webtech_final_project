@@ -1,9 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const path = require("path");
 const express = require("express");
-const { SKIP_DB, startApp, client, fixture, shape, uniqueEmail } = require("./app-for-tests");
-const { loadCases } = require("../engine/cases");
+const { SKIP_DB, startApp, loadTestCases, client, fixture, shape, uniqueEmail } = require("./app-for-tests");
 
 // tokens.js reads TOKEN_SECRET on first use.
 if (!process.env.TOKEN_SECRET) process.env.TOKEN_SECRET = "test-token-secret";
@@ -34,7 +32,7 @@ async function startGameAndSites(t) {
   const api = require("./index");
   const sites = require("../sites/index");
   const app = express();
-  app.locals.cases = loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true });
+  app.locals.cases = loadTestCases();
   app.use(sites);
   app.use(createSession({ SESSION_SECRET: "test-secret" }));
   app.use("/api", api);

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ushers' line chart at 10:42 | Evergreen Chapel</title>
+  <style>
+    body { font-family: Georgia, "Times New Roman", serif; margin: 0; background: #f6f1e7; color: #2b2418; }
+    header { background: #3d5a40; color: #fdfaf3; padding: 16px 24px; }
+    header a { color: #fdfaf3; text-decoration: none; }
+    header .sub { font-size: 14px; opacity: 0.85; }
+    main { max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    h1 { font-size: 24px; margin: 0 0 12px; }
+    table { border-collapse: collapse; width: 100%; background: #fffdf8; }
+    th, td { border: 1px solid #d8cfbd; padding: 8px 10px; text-align: left; }
+    th { background: #ece4d3; }
+    .card { background: #fffdf8; border: 1px solid #d8cfbd; padding: 16px; margin-bottom: 16px; }
+    .ref { font-family: "Courier New", monospace; font-size: 13px; color: #6b5e48; }
+    .muted { color: #6b5e48; font-size: 14px; }
+    footer { max-width: 720px; margin: 32px auto; padding: 0 16px; font-size: 13px; color: #6b5e48; }
+    form { margin: 12px 0 20px; }
+    input { font: inherit; padding: 4px 8px; width: 90px; }
+    button { font: inherit; padding: 4px 14px; background: #3d5a40; color: #fdfaf3; border: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/"><strong>Evergreen Chapel</strong></a>
+    <div class="sub">Members' portal: Sunday finance and ushering records</div>
+  </header>
+  <main>
+    <h1>Ushers' line chart</h1>
+    <form action="/line" method="get">
+      <label>Who was at the baskets around this time? <input name="time" placeholder="HH:MM" value="10:42"></label>
+      <button type="submit">Show</button>
+    </form>
+    <h2>10:42</h2>
+    <table>
+      <tr><th>Basket</th><th>Assigned collector</th><th>Giving</th><th>Gift</th><th>Line ref</th></tr>
+      <tr><td>1</td><td>Esi Aidoo</td><td>Nana Yaa Owusu (pew 9)</td><td></td><td class="ref">{{decoy}}</td></tr>
+      <tr><td>2</td><td>Yaw Boateng</td><td>Kofi Darko (pew 14)</td><td>GH₵20 at 10:42:04</td><td class="ref">{{token:C2}}</td></tr>
+    </table>
+  </main>
+  <footer>Records are kept by the finance committee. Questions go to the church office.</footer>
+</body>
+</html>
