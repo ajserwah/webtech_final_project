@@ -29,6 +29,14 @@ function judge(secret, suspectId, linkedClueIds) {
   return secret.requiredClues.every((id) => linkedClueIds.has(id)) ? "correct" : "noProof";
 }
 
+// What Ama says. accusation.wrong is one line for everyone, or an object with
+// a line per wrong suspect (the loader checks every non-culprit has one).
+function accusationLine(secret, result, suspectId) {
+  const line = secret.accusation[result];
+  if (result === "wrong" && typeof line === "object") return line[suspectId];
+  return line;
+}
+
 router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
   const run = await findOwnRun(req.params.runId, req.user.id);
   if (run.status === "closed") throw runClosed();
@@ -56,7 +64,7 @@ router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
     );
     const result = judge(secret, suspectId, new Set(linked.rows.map((row) => row.clue_id)));
 
-    body = { result, line: secret.accusation[result] };
+    body = { result, line: accusationLine(secret, result, suspectId) };
 
     if (result === "correct") {
       // One client runs one query at a time, so these go in turn.
@@ -93,4 +101,4 @@ router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
   res.json(body);
 });
 
-module.exports = { router, scoreRun, judge };
+module.exports = { router, scoreRun, judge, accusationLine };

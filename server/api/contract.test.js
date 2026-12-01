@@ -226,6 +226,20 @@ const CONTRACTS = [
     status: 404,
     produce: async (h) => h.player.call("GET", `/runs/${await h.newRun()}/source/no-such-page`),
   },
+  {
+    fixture: "source.byPath.ok",
+    status: 200,
+    // The stub's unlisted page, found by its address (query string included).
+    produce: async (h) => h.player.call(
+      "GET",
+      `/runs/${await h.newRun()}/source?path=${encodeURIComponent("/event?event=7&basket=2")}`,
+    ),
+  },
+  {
+    fixture: "source.byPath.noPage",
+    status: 404,
+    produce: async (h) => h.player.call("GET", `/runs/${await h.newRun()}/source?path=%2Fno-such-page`),
+  },
 
   // --- Accusation ---
   {

@@ -9,8 +9,14 @@
 // Slots (checked by the loader in server/engine/cases.js):
 //   {{token:C1}}  -> token(runId, "C1")
 //   {{decoy}}     -> decoy(runId, n), where n counts decoys across the whole
-//                    case: pages in case.json order, then position in the page.
-//                    So the same run always gets the same decoys on a page.
+//                    case: pages in allPages order (listed pages in case.json
+//                    order, then unlisted pages in secret.json order), then
+//                    position in the page. So the same run always gets the
+//                    same decoys on a page. Entries without allPages (hand-built
+//                    in tests) count over public.pages.
+//
+// The page is chosen by id. Which page a request path shows (query strings,
+// fallbacks) is findPage's job in server/engine/cases.js, not this file's.
 //
 // Links: case pages are served under /r/<siteKey>/, but case writers write
 // links the natural way (href="/post/482"). Every href, src, action and
@@ -38,10 +44,10 @@ function countDecoys(html) {
   return count;
 }
 
-// Number of decoys on the pages before pageId (case.json order).
+// Number of decoys on the pages before pageId (allPages order).
 function decoyOffset(caseEntry, pageId) {
   let offset = 0;
-  for (const page of caseEntry.public.pages) {
+  for (const page of caseEntry.allPages ?? caseEntry.public.pages) {
     if (page.id === pageId) return offset;
     offset += countDecoys(caseEntry.pages.get(page.id));
   }

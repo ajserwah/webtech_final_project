@@ -114,4 +114,32 @@ test("case pages by site key", { skip: SKIP_DB }, async (t) => {
       assert.strictEqual(res.status, 404, page);
     }
   });
+
+  await t.test("an unlisted page is served at its query address, in any param order", async () => {
+    const want = renderPage(stub, "event-7", { runId, siteKey });
+    for (const query of ["?basket=2&event=7", "?event=7&basket=2", "?basket=%32&event=7"]) {
+      const res = await fetch(base + `/r/${siteKey}/event${query}`);
+      assert.strictEqual(res.status, 200, query);
+      assert.strictEqual(res.headers.get("cache-control"), "no-store");
+      assert.strictEqual(res.headers.get("content-security-policy"), "frame-ancestors http://game.example");
+      assert.strictEqual(await res.text(), want, query);
+    }
+  });
+
+  await t.test("a query no page has falls back to the same path without one", async () => {
+    for (const page of ["/post/482?ref=x", "/post/482?", "/?basket=2&event=7"]) {
+      const res = await fetch(base + `/r/${siteKey}${page}`);
+      assert.strictEqual(res.status, 200, page);
+      const pageId = page.startsWith("/post") ? "post" : "home";
+      assert.strictEqual(await res.text(), renderPage(stub, pageId, { runId, siteKey }), page);
+    }
+  });
+
+  await t.test("a query page without a plain fallback is 404", async () => {
+    for (const page of ["/event", "/event?", "/event?basket=2", "/event?basket=2&event=8", "/event-7", "/event-7.html"]) {
+      const res = await fetch(base + `/r/${siteKey}${page}`);
+      assert.strictEqual(res.status, 404, page);
+      assert.strictEqual(await res.text(), "Page not found.");
+    }
+  });
 });

@@ -4,22 +4,50 @@
 // package with an error that names the folder and the exact problem.
 //
 // A package is:
-//   case.json    public, may reach the browser, must not hold anything that solves the case
+//   case.json    public, may reach the browser, must not hold anything that solves the case.
+//                Its "pages" are the listed pages: [{ id, title, path, file? }].
 //   secret.json  server only: { culprit, requiredClues: [ids], clues: [{ id, page,
 //                location, notebookText, amaReaction, hints?: [strings] }],
-//                accusation: { correct, noProof, wrong }, lessonCard: { title, parts: [strings] } }
-//                accusation holds what Ama says for each accusation result; lessonCard
-//                is shown when the case is solved.
+//                accusation: { correct, noProof, wrong }, lessonCard: { title, parts: [strings] },
+//                unlistedPages?: [{ id, title, path, file? }] }
+//                accusation holds what Ama says for each accusation result. "wrong" is
+//                either one line for every wrong suspect, or an object with a line for
+//                each suspect who is not the culprit: { "<suspect id>": "line", ... }
+//                (every non-culprit suspect, not the culprit, no unknown ids, no empty
+//                lines). lessonCard is shown when the case is solved.
+//                unlistedPages are served by the case site and may hold clue slots, but
+//                never appear in case.json or the case-file API: the player has to find
+//                them (a link, a form, an address in a clue). Same rules as listed pages;
+//                ids, paths and files must be unique across both lists.
 //   site/        the case site's HTML pages
 //
-// Page path -> file mapping (relative to site/):
+// Page path -> file mapping (relative to site/), when the page gives no "file":
 //   "/"           -> index.html
 //   "/post/482"   -> post/482.html
 //   "/forum/"     -> forum/index.html
-// Paths must start with "/" and may only use letters, digits, "-", "_" and "/".
+// The pathname must start with "/" and may only use letters, digits, "-", "_" and "/".
+//
+// A path may end in a query string: "/event?basket=2&event=7". Such a page must
+// give "file" (relative to site/, ending in .html, only letters, digits, "_", "-",
+// "/" and ".", no "..", no leading "/"). Any page may give "file" to override the
+// mapping above. Queries are compared normalised (normaliseQuery): parsed the way
+// a form submission is (so "%3A" == ":"), entries sorted by key then value. So
+// "/event?event=7&basket=2" is the same page as "/event?basket=2&event=7".
+// Refused: two pages with the same pathname (per pageFile) and the same normalised
+// query, and two pages that resolve to the same file.
+//
+// Requests are matched with findPage(caseEntry, pathname, search): an exact match
+// on pathname (per pageFile) plus normalised query, else the page with that
+// pathname and no query (so "/line?time=09:00" shows "/line", "/post/482?ref=x"
+// shows "/post/482"), else null. An empty query ("/line?") counts as no query.
+//
+// loadCase returns { public, secret, pages, allPages }: pages maps every page id,
+// listed and unlisted, to its raw HTML; allPages is the listed pages in case.json
+// order, then the unlisted pages in secret.json order.
 //
 // Slots in site pages: {{token:C1}} marks where clue C1's token goes,
 // {{decoy}} marks a look-alike element. Any other {{...}} slot is an error.
+// A clue's "page" may be a listed or an unlisted page id.
 
 const fs = require("fs");
 const path = require("path");
@@ -31,7 +59,12 @@ const LOCATIONS = [
   "local-storage", "console", "api-field", "metadata", "base64",
 ];
 
-const SECRET_KEYS = ["culprit", "requiredClues", "clues", "accusation", "lessonCard"];
+const SECRET_KEYS = [
+  "culprit", "requiredClues", "clues", "accusation", "lessonCard", "unlistedPages",
+];
+
+// What a page's "file" may look like (see the header comment).
+const FILE_PATTERN = /^[A-Za-z0-9_\-/.]+\.html$/;
 
 const SLOT_PATTERN = /\{\{\s*([^}]*?)\s*\}\}/g;
 
@@ -62,11 +95,17 @@ function loadCase(caseDir, folder) {
 
   checkPublic(pub, folder, fail);
   checkNoSecretKeys(pub, "case.json", fail);
-  const pages = readPages(caseDir, pub.pages, fail);
-  checkSecret(secret, pub, fail);
+  if (!isObject(secret)) fail("secret.json must be an object");
+  const unlisted = secret.unlistedPages ?? [];
+  if (!Array.isArray(unlisted)) fail('secret.json "unlistedPages" must be an array');
+  checkPageEntries(unlisted, "secret.json unlistedPages", fail);
+  const allPages = [...pub.pages, ...unlisted];
+  checkPages(allPages, fail);
+  const pages = readPages(caseDir, allPages, fail);
+  checkSecret(secret, pub, allPages, fail);
   checkSlots(pages, secret.clues, fail);
 
-  return { public: pub, secret, pages };
+  return { public: pub, secret, pages, allPages };
 }
 
 function readJson(file, label, fail) {
@@ -129,19 +168,10 @@ function checkPublic(pub, folder, fail) {
   if (!Array.isArray(pub.pages) || pub.pages.length === 0) {
     fail('case.json needs a non-empty "pages" array');
   }
-  const pageIds = new Set();
-  const pagePaths = new Set();
-  pub.pages.forEach((page, i) => {
-    if (!isObject(page)) fail(`case.json pages[${i}] must be an object`);
-    for (const key of ["id", "title", "path"]) {
-      requireText(page, key, `case.json pages[${i}]`, fail);
-    }
-    if (pageIds.has(page.id)) fail(`duplicate page id "${page.id}"`);
-    if (pagePaths.has(page.path)) fail(`duplicate page path "${page.path}"`);
-    pageIds.add(page.id);
-    pagePaths.add(page.path);
-  });
-  if (!pageIds.has(pub.startPage)) fail(`startPage "${pub.startPage}" is not a page in case.json`);
+  checkPageEntries(pub.pages, "case.json pages", fail);
+  if (!pub.pages.some((page) => page.id === pub.startPage)) {
+    fail(`startPage "${pub.startPage}" is not a page in case.json`);
+  }
 }
 
 function checkNoSecretKeys(value, where, fail) {
@@ -155,7 +185,51 @@ function checkNoSecretKeys(value, where, fail) {
   }
 }
 
-// Maps a page path to its file under site/ (see the header comment).
+// Each entry is an object with text id, title and path, and text "file" if given.
+function checkPageEntries(list, where, fail) {
+  list.forEach((page, i) => {
+    if (!isObject(page)) fail(`${where}[${i}] must be an object`);
+    for (const key of ["id", "title", "path"]) {
+      requireText(page, key, `${where}[${i}]`, fail);
+    }
+    if (page.file !== undefined) requireText(page, "file", `${where}[${i}]`, fail);
+  });
+}
+
+// Rules across every page, listed and unlisted (see the header comment).
+function checkPages(allPages, fail) {
+  const ids = new Set();
+  const paths = new Map();
+  const files = new Map();
+  for (const page of allPages) {
+    if (ids.has(page.id)) fail(`duplicate page id "${page.id}"`);
+    ids.add(page.id);
+
+    const parsed = parsePagePath(page.path);
+    if (!parsed) fail(`page "${page.id}" has an unsupported path "${page.path}"`);
+    if (page.file !== undefined && !isSafeFile(page.file)) {
+      fail(`page "${page.id}" has an unsupported file "${page.file}" (it must end in .html, `
+        + 'use only letters, digits, "_", "-", "/" and ".", and stay inside site/)');
+    }
+    if (parsed.query !== "" && page.file === undefined) {
+      fail(`page "${page.id}" has a query in its path "${page.path}", so it needs a "file"`);
+    }
+
+    const key = `${parsed.file}?${parsed.query}`;
+    if (paths.has(key)) fail(`duplicate page path "${page.path}" (same page as "${paths.get(key)}")`);
+    paths.set(key, page.id);
+
+    const file = page.file ?? parsed.file;
+    if (files.has(file)) fail(`pages "${files.get(file)}" and "${page.id}" both use site/${file}`);
+    files.set(file, page.id);
+  }
+}
+
+function isSafeFile(file) {
+  return FILE_PATTERN.test(file) && !file.startsWith("/") && !file.includes("..") && !file.includes("//");
+}
+
+// Maps a page pathname to its file under site/ (see the header comment).
 function pageFile(pagePath) {
   if (!/^\/[A-Za-z0-9_\-/]*$/.test(pagePath) || pagePath.includes("//")) return null;
   const rel = pagePath.slice(1);
@@ -163,11 +237,52 @@ function pageFile(pagePath) {
   return `${rel}.html`;
 }
 
+// A query string (with or without the leading "?") in canonical form: parsed
+// the way a form submission is, entries sorted by key then value. "" for none.
+function normaliseQuery(search) {
+  const entries = [...new URLSearchParams(search ?? "")];
+  entries.sort(([k1, v1], [k2, v2]) => compare(k1, k2) || compare(v1, v2));
+  return new URLSearchParams(entries).toString();
+}
+
+function compare(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
+// A page entry's path -> { file (per pageFile), query (normalised) }, or null
+// if its pathname is unsupported. "/line?" has an empty query.
+function parsePagePath(pagePath) {
+  if (typeof pagePath !== "string" || pagePath.includes("#")) return null;
+  const at = pagePath.indexOf("?");
+  const file = pageFile(at === -1 ? pagePath : pagePath.slice(0, at));
+  if (!file) return null;
+  return { file, query: at === -1 ? "" : normaliseQuery(pagePath.slice(at + 1)) };
+}
+
+// The page that a request for pathname + search shows: the exact match on
+// pathname (per pageFile, so "/forum/" and "/forum/index" agree) and normalised
+// query, else the page with that pathname and no query, else null. search is
+// the raw query string, with or without its "?". Looks at every page, listed
+// and unlisted (caseEntry.allPages; an entry without it uses public.pages).
+function findPage(caseEntry, pathname, search = "") {
+  const file = pageFile(pathname);
+  if (!file) return null;
+  const query = normaliseQuery(search);
+  let fallback = null;
+  for (const page of caseEntry.allPages ?? caseEntry.public.pages) {
+    const parsed = parsePagePath(page.path);
+    if (!parsed || parsed.file !== file) continue;
+    if (parsed.query === query) return page;
+    if (parsed.query === "") fallback = page;
+  }
+  return fallback;
+}
+
 function readPages(caseDir, pageList, fail) {
   const pages = new Map();
   for (const page of pageList) {
-    const rel = pageFile(page.path);
-    if (!rel) fail(`page "${page.id}" has an unsupported path "${page.path}"`);
+    const rel = page.file ?? parsePagePath(page.path).file;
     const file = path.join(caseDir, "site", rel);
     if (!fs.existsSync(file)) fail(`page "${page.id}" (${page.path}) has no file site/${rel}`);
     pages.set(page.id, fs.readFileSync(file, "utf8"));
@@ -175,9 +290,7 @@ function readPages(caseDir, pageList, fail) {
   return pages;
 }
 
-function checkSecret(secret, pub, fail) {
-  if (!isObject(secret)) fail("secret.json must be an object");
-
+function checkSecret(secret, pub, allPages, fail) {
   const suspectIds = pub.suspects.map((s) => s.id);
   if (!suspectIds.includes(secret.culprit)) {
     fail(`secret.json culprit "${secret.culprit}" is not a suspect in case.json`);
@@ -186,7 +299,7 @@ function checkSecret(secret, pub, fail) {
   if (!Array.isArray(secret.clues) || secret.clues.length === 0) {
     fail('secret.json needs a non-empty "clues" array');
   }
-  const pageIds = pub.pages.map((p) => p.id);
+  const pageIds = allPages.map((p) => p.id);
   const clueIds = new Set();
   secret.clues.forEach((clue, i) => {
     if (!isObject(clue)) fail(`secret.json clues[${i}] must be an object`);
@@ -213,8 +326,13 @@ function checkSecret(secret, pub, fail) {
   }
 
   if (!isObject(secret.accusation)) fail('secret.json needs an "accusation" object');
-  for (const key of ["correct", "noProof", "wrong"]) {
+  for (const key of ["correct", "noProof"]) {
     requireText(secret.accusation, key, "secret.json accusation", fail);
+  }
+  if (isObject(secret.accusation.wrong)) {
+    checkWrongLines(secret.accusation.wrong, suspectIds, secret.culprit, fail);
+  } else {
+    requireText(secret.accusation, "wrong", "secret.json accusation", fail);
   }
 
   if (!isObject(secret.lessonCard)) fail('secret.json needs a "lessonCard" object');
@@ -226,6 +344,20 @@ function checkSecret(secret, pub, fail) {
 
   if (pub.clueCount !== secret.clues.length) {
     fail(`clueCount is ${pub.clueCount} but secret.json has ${secret.clues.length} clues`);
+  }
+}
+
+// accusation.wrong as an object: one non-empty line per suspect who is not the culprit.
+function checkWrongLines(wrong, suspectIds, culprit, fail) {
+  for (const [id, line] of Object.entries(wrong)) {
+    if (id === culprit) fail(`secret.json accusation.wrong has a line for the culprit "${id}"`);
+    if (!suspectIds.includes(id)) fail(`secret.json accusation.wrong has a line for unknown suspect "${id}"`);
+    if (!isText(line)) fail(`secret.json accusation.wrong needs a non-empty line for "${id}"`);
+  }
+  for (const id of suspectIds) {
+    if (id !== culprit && !Object.hasOwn(wrong, id)) {
+      fail(`secret.json accusation.wrong has no line for suspect "${id}"`);
+    }
   }
 }
 
@@ -254,4 +386,4 @@ function checkSlots(pages, clues, fail) {
   }
 }
 
-module.exports = { loadCases, pageFile, THEMES, LOCATIONS };
+module.exports = { loadCases, pageFile, normaliseQuery, findPage, THEMES, LOCATIONS };

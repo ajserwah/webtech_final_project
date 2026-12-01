@@ -18,6 +18,13 @@ test("the source tab needs a signed-in player", async (t) => {
   assert.strictEqual(res.body.error.code, "signedOut");
 });
 
+test("the source tab by path needs a signed-in player", async (t) => {
+  const api = client(await startApp(t));
+  const res = await api.call("GET", "/runs/r_whatever/source?path=%2F");
+  assert.strictEqual(res.status, 401);
+  assert.strictEqual(res.body.error.code, "signedOut");
+});
+
 // --- Database-backed ---
 
 // The game API and the case sites in one app, so the test can compare the
@@ -135,5 +142,104 @@ test("source tab", { skip: SKIP_DB }, async (t) => {
     const res = await getSource(owner, run.runId, "home");
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body.html, renderPage(cases.get("_test"), "home", run));
+  });
+
+  await t.test("an unlisted page can't be fetched by id", async () => {
+    const run = await newRun(owner);
+    const res = await getSource(owner, run.runId, "event-7");
+    assert.strictEqual(res.status, 404);
+    assert.deepStrictEqual(res.body, fixture("source.get.noPage"));
+  });
+
+  // --- By path ---
+
+  function bySource(api, runId, pagePath) {
+    const query = pagePath === undefined ? "" : `?path=${encodeURIComponent(pagePath)}`;
+    return api.call("GET", `/runs/${runId}/source${query}`);
+  }
+
+  await t.test("by path: an unlisted page, byte-identical to the case site", async () => {
+    const run = await newRun(owner);
+    // As typed, reordered, and as a GET form would encode it.
+    for (const asked of ["/event?basket=2&event=7", "/event?event=7&basket=2", "/event?basket=%32&event=7#top"]) {
+      const res = await bySource(owner, run.runId, asked);
+      assert.strictEqual(res.status, 200, asked);
+      assert.deepStrictEqual(shape(res.body), shape(fixture("source.byPath.ok")));
+      assert.deepStrictEqual(res.body, {
+        pageId: "event-7",
+        path: "/event?basket=2&event=7",
+        html: renderPage(cases.get("_test"), "event-7", run),
+      });
+      const served = await fetch(`${base}/r/${run.siteKey}${asked.split("#")[0]}`);
+      assert.strictEqual(served.status, 200);
+      assert.strictEqual(res.body.html, await served.text(), asked);
+    }
+  });
+
+  await t.test("by path: listed pages, same as by id", async () => {
+    const run = await newRun(owner);
+    for (const [pageId, asked] of [["home", "/"], ["post", "/post/482"], ["home", "/index"]]) {
+      const res = await bySource(owner, run.runId, asked);
+      assert.strictEqual(res.status, 200, asked);
+      assert.deepStrictEqual(res.body, (await getSource(owner, run.runId, pageId)).body, asked);
+    }
+  });
+
+  await t.test("by path: falls back to the page without a query", async () => {
+    const run = await newRun(owner);
+    const res = await bySource(owner, run.runId, "/post/482?ref=x");
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.pageId, "post");
+    assert.strictEqual(res.body.path, "/post/482");
+    const served = await fetch(`${base}/r/${run.siteKey}/post/482?ref=x`);
+    assert.strictEqual(res.body.html, await served.text());
+  });
+
+  await t.test("by path: sent with Cache-Control: no-store", async () => {
+    const run = await newRun(owner);
+    const res = await fetch(`${base}/api/runs/${run.runId}/source?path=%2F`, { headers: { Cookie: owner.cookie } });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.headers.get("cache-control"), "no-store");
+  });
+
+  await t.test("by path: no such page is 404 noPage", async () => {
+    const run = await newRun(owner);
+    for (const asked of ["/nope", "/event", "/event?basket=2", "/event-7", "/../secret.json", "/post/%ZZ"]) {
+      const res = await bySource(owner, run.runId, asked);
+      assert.strictEqual(res.status, 404, asked);
+      assert.deepStrictEqual(res.body, fixture("source.byPath.noPage"));
+    }
+  });
+
+  await t.test("by path: a missing or relative path is 400 badBody", async () => {
+    const run = await newRun(owner);
+    const asks = [
+      `/runs/${run.runId}/source`,
+      `/runs/${run.runId}/source?path=`,
+      `/runs/${run.runId}/source?path=post%2F482`,
+      `/runs/${run.runId}/source?path=%2F&path=%2Fpost%2F482`,
+    ];
+    for (const ask of asks) {
+      const res = await owner.call("GET", ask);
+      assert.strictEqual(res.status, 400, ask);
+      assert.strictEqual(res.body.error.code, "badBody", ask);
+    }
+  });
+
+  await t.test("by path: someone else's run and an unknown run are 404 noRun", async () => {
+    const run = await newRun(owner);
+    const theirs = await bySource(other, run.runId, "/");
+    const unknown = await bySource(owner, "r_0000000000000000", "/");
+    for (const res of [theirs, unknown]) {
+      assert.strictEqual(res.status, 404);
+      assert.deepStrictEqual(res.body, fixture("runs.get.noRun"));
+    }
+  });
+
+  await t.test("by path: signed out is 401", async () => {
+    const run = await newRun(owner);
+    const res = await client(base).call("GET", `/runs/${run.runId}/source?path=%2F`);
+    assert.strictEqual(res.status, 401);
+    assert.strictEqual(res.body.error.code, "signedOut");
   });
 });
