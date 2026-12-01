@@ -15,10 +15,15 @@ const SKIP_DB = TEST_DB ? false : "set TEST_DATABASE_URL to run database tests";
 const { createSession } = require("./session");
 const api = require("./index");
 
+function loadTestCases() {
+  return loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true });
+}
+
 // Starts a game-origin-like app (session + /api, with the stub case) on a free port.
-async function startApp(t) {
+// options.cases swaps in another cases Map (same shape as loadCases returns).
+async function startApp(t, options = {}) {
   const app = express();
-  app.locals.cases = loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true });
+  app.locals.cases = options.cases ?? loadTestCases();
   app.use(createSession({ SESSION_SECRET: "test-secret" }));
   app.use("/api", api);
   const server = await new Promise((resolve) => {
@@ -68,4 +73,4 @@ function uniqueEmail(label) {
   return `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.invalid`;
 }
 
-module.exports = { TEST_DB, SKIP_DB, startApp, client, fixture, shape, uniqueEmail };
+module.exports = { TEST_DB, SKIP_DB, startApp, loadTestCases, client, fixture, shape, uniqueEmail };
