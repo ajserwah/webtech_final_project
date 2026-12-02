@@ -63,6 +63,18 @@ non-empty string of at most 500 characters (longer is the shared `badBody`).
 - `chat.send.chatUnavailable`: 503. The AI provider failed or timed out.
   Nothing is counted against the cap, so retrying is safe.
 
+`GET /runs/:runId/chat/:suspectId` is the conversation so far, so the chat can
+be redrawn on load (the server is the source of truth; nothing goes in
+localStorage). It also tells the page up front whether a suspect can be
+chatted with.
+
+- `chat.history.ok`: 200, `{ messages: [ { role, text } ], messagesLeft }`.
+  `role` is `player` or `suspect`, oldest first, this run only. `messages` is
+  empty before the first question. `messagesLeft` is the same count as in
+  `chat.send.ok`.
+- `chat.history.noSuspect`: 404. The suspect id in the address isn't in this case.
+- `chat.history.noPersona`: 422, same as `chat.send.noPersona`.
+
 ## Source tab by address (contract change, needs frontend review)
 
 `GET /runs/:runId/source?path=<address>` is new, next to the existing

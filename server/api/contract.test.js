@@ -30,7 +30,7 @@ const LOCKED_CASE = "_test2";
 // Fixtures no entry can produce, with the reason. Keep this empty if you can:
 // a fixture in here is a contract nobody checks.
 const SKIPPED = {
-  // POST /runs/:runId/chat isn't built yet. These move into CONTRACTS when the
+  // The chat routes (POST and GET /runs/:runId/chat) aren't built yet. These move into CONTRACTS when the
   // chat route lands, in the same pull request.
   "chat.send.ok": "chat route not built yet",
   "chat.send.noSuspect": "chat route not built yet",
@@ -38,6 +38,9 @@ const SKIPPED = {
   "chat.send.noMessagesLeft": "chat route not built yet",
   "chat.send.rateLimited": "chat route not built yet",
   "chat.send.chatUnavailable": "chat route not built yet",
+  "chat.history.ok": "chat route not built yet",
+  "chat.history.noSuspect": "chat route not built yet",
+  "chat.history.noPersona": "chat route not built yet",
 };
 
 // One entry per fixture:
