@@ -23,7 +23,7 @@ Any call can return these, so they don't get a file per endpoint. Same
 | `signedOut` | 401    | No valid session cookie.                          |
 | `noRun`     | 404    | The run doesn't exist or isn't this player's.     |
 | `badBody`   | 400    | The request body is missing fields or malformed.  |
-| `runClosed` | 409    | The run is closed (solved). Any call that changes a run: clues, links, hints, accusation. |
+| `runClosed` | 409    | The run is closed (solved). Any call that changes a run: clues, links, hints, accusation, chat. |
 | `notFound`  | 404    | Anything else that doesn't exist (case, page).    |
 | `server`    | 500    | Something broke on our side.                      |
 
@@ -44,6 +44,24 @@ Any call can return these, so they don't get a file per endpoint. Same
   for a locked case.
 - `noCase`: 404 from `GET /cases/:caseId` and `POST /cases/:caseId/runs` for an
   unknown case id (see `runs.create.noCase`).
+
+## Suspect chat (contract change, needs frontend and backend review)
+
+`POST /runs/:runId/chat`, body `{ suspectId, message }`. `message` is a
+non-empty string of at most 500 characters (longer is the shared `badBody`).
+
+- `chat.send.ok`: 200, `{ reply, messagesLeft }`. `reply` is plain text from
+  the suspect; put it on the page with `textContent`. `messagesLeft` is how many
+  more questions the player can ask **this suspect in this case**: 20 to start
+  (placeholder), counted across every run of the case, so a new run doesn't
+  reset it. It is 0 after the last allowed question.
+- `chat.send.noSuspect`: 422, same as the links and accusation one.
+- `chat.send.noPersona`: 422. A real suspect who can't be chatted with (the case
+  gives them no persona). Every case can be solved without chat.
+- `chat.send.noMessagesLeft`: 409. The cap for this suspect is used up.
+- `chat.send.rateLimited`: 429, with a `Retry-After` header in seconds.
+- `chat.send.chatUnavailable`: 503. The AI provider failed or timed out.
+  Nothing is counted against the cap, so retrying is safe.
 
 ## Source tab by address (contract change, needs frontend review)
 
