@@ -197,6 +197,40 @@ test("refuses secret-only keys in case.json", () => {
   assertRefused(({ edit }) => edit("case.json", (c) => { c.requiredClues = ["C1"]; }), /secret-only key "requiredClues"/);
   assertRefused(({ edit }) => edit("case.json", (c) => { c.lessonCard = { title: "t", parts: ["p"] }; }), /secret-only key "lessonCard"/);
   assertRefused(({ edit }) => edit("case.json", (c) => { c.story.accusation = {}; }), /secret-only key "accusation"/);
+  assertRefused(({ edit }) => edit("case.json", (c) => { c.suspects[0].personas = {}; }), /case\.json\.suspects\[0\] contains secret-only key "personas"/);
+});
+
+// --- Suspect chat personas ---
+
+test("the stub's personas load, and never reach the public part", () => {
+  const stub = loadCases(CASES_DIR, { includeUnderscore: true }).get("_test");
+  assert.deepStrictEqual(Object.keys(stub.secret.personas), ["s-ana", "s-ben"]);
+  assert.match(stub.secret.personas["s-ben"].hiding, /post 482/);
+  const pub = JSON.stringify(stub.public);
+  assert.ok(!pub.includes("personas"));
+  assert.ok(!pub.includes(stub.secret.personas["s-ben"].slip));
+});
+
+test("personas are optional, and may cover only some suspects", () => {
+  const none = loadChanged(({ edit }) => edit("secret.json", (s) => { delete s.personas; }));
+  assert.strictEqual(none.secret.personas, undefined);
+
+  const some = loadChanged(({ edit }) => edit("secret.json", (s) => { delete s.personas["s-ana"]; }));
+  assert.deepStrictEqual(Object.keys(some.secret.personas), ["s-ben"]);
+});
+
+test("refuses broken personas", () => {
+  const personas = (fn) => ({ edit }) => edit("secret.json", (s) => { fn(s); });
+  assertRefused(personas((s) => { s.personas = []; }), /secret\.json "personas" must be an object/);
+  assertRefused(personas((s) => { s.personas = "Ben did it"; }), /secret\.json "personas" must be an object/);
+  assertRefused(personas((s) => { s.personas["s-zed"] = s.personas["s-ben"]; }), /persona for unknown suspect "s-zed"/);
+  assertRefused(personas((s) => { s.personas["s-ana"] = "nervous"; }), /personas "s-ana" must be an object/);
+  for (const key of ["hiding", "slipTrigger", "slip"]) {
+    const missing = new RegExp(`personas "s-ben" needs a non-empty string "${key}"`);
+    assertRefused(personas((s) => { delete s.personas["s-ben"][key]; }), missing);
+    assertRefused(personas((s) => { s.personas["s-ben"][key] = "  "; }), missing);
+    assertRefused(personas((s) => { s.personas["s-ben"][key] = ["a line"]; }), missing);
+  }
 });
 
 // --- Query-string pages, unlisted pages, per-suspect wrong lines ---
