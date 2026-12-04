@@ -131,15 +131,16 @@ test("suspect chat", { skip: SKIP_DB }, async (t) => {
       messagesLeft: MESSAGE_CAP - 1,
     });
 
-    // Another suspect's conversation is separate, and so is their count.
-    assert.deepStrictEqual((await history(api, runId, "s-ana")).body, { messages: [], messagesLeft: MESSAGE_CAP });
+    // Another suspect's conversation is separate, but the count is the case's.
+    assert.deepStrictEqual((await history(api, runId, "s-ana")).body, { messages: [], messagesLeft: MESSAGE_CAP - 1 });
   });
 
-  await t.test("the cap counts every run of the case, so a new run doesn't reset it", async () => {
+  await t.test("the cap counts every suspect and every run of the case", async () => {
     provider.mode = "answer";
     const api = await signedInClient("capped");
     const firstRun = await newRun(api);
-    await pretendAsked(firstRun, MESSAGE_CAP - 1);
+    await pretendAsked(firstRun, MESSAGE_CAP - 3);
+    await pretendAsked(firstRun, 2, "s-ana");
 
     const secondRun = await newRun(api);
     assert.deepStrictEqual((await history(api, secondRun)).body, { messages: [], messagesLeft: 1 });
@@ -153,8 +154,11 @@ test("suspect chat", { skip: SKIP_DB }, async (t) => {
     assert.strictEqual(over.body.error.code, "noMessagesLeft");
     assert.deepStrictEqual(over.body, fixture("chat.send.noMessagesLeft"));
 
-    // Ana still has her own questions left.
-    assert.strictEqual((await ask(api, secondRun, "Hello Ana", "s-ana")).status, 200);
+    // The limit is for the whole case, so Ana is out of questions too.
+    const ana = await ask(api, secondRun, "Hello Ana", "s-ana");
+    assert.strictEqual(ana.status, 409);
+    assert.strictEqual(ana.body.error.code, "noMessagesLeft");
+    assert.strictEqual((await history(api, secondRun, "s-ana")).body.messagesLeft, 0);
   });
 
   await t.test("two questions at once can't both take the last place", async () => {
@@ -163,7 +167,8 @@ test("suspect chat", { skip: SKIP_DB }, async (t) => {
     const runId = await newRun(api);
     await pretendAsked(runId, MESSAGE_CAP - 1);
 
-    const results = await Promise.all([ask(api, runId, "Quick one"), ask(api, runId, "Quick two")]);
+    // Even when the two questions go to different suspects.
+    const results = await Promise.all([ask(api, runId, "Quick one"), ask(api, runId, "Quick two", "s-ana")]);
     assert.deepStrictEqual(results.map((r) => r.status).sort(), [200, 409]);
     const { rows } = await db.query("SELECT count(*)::int AS n FROM chat_messages WHERE run_id = $1 AND role = 'player'", [runId]);
     assert.strictEqual(rows[0].n, MESSAGE_CAP);

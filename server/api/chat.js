@@ -13,8 +13,8 @@ const { runClosed } = require("./hints");
 const { createRateLimiter } = require("./rate-limit");
 const { buildSystemPrompt, buildMessages, cleanReply } = require("../chat/prompt");
 
-// PLACEHOLDER until the group decides: questions a player may ask each
-// suspect in a case, counted across every run of that case.
+// Questions a player may ask in a case, to all its suspects together, counted
+// across every run of that case (the group's decision, 4 Dec 2026).
 const MESSAGE_CAP = 20;
 const MAX_QUESTION_LENGTH = 500;
 // How long to wait for the AI before giving up with chatUnavailable.
@@ -35,7 +35,7 @@ function noPersona() {
 }
 
 function noMessagesLeft() {
-  return new ApiError(409, "noMessagesLeft", "You've asked this suspect all the questions you can for this case. The evidence will have to do the rest.");
+  return new ApiError(409, "noMessagesLeft", "You've used all your questions for this case. The evidence will have to do the rest.");
 }
 
 function chatUnavailable() {
@@ -53,13 +53,13 @@ function findChatSuspect(cases, caseId, suspectId, missingStatus) {
   return { caseFile: pkg.public, suspect, persona };
 }
 
-// Questions this player has asked this suspect, in every run of the case.
-async function questionsAsked(queryable, userId, caseId, suspectId) {
+// Questions this player has asked in this case: every suspect, every run.
+async function questionsAsked(queryable, userId, caseId) {
   const { rows } = await queryable.query(
     `SELECT count(*)::int AS count
        FROM chat_messages m JOIN runs r ON r.id = m.run_id
-      WHERE r.user_id = $1 AND r.case_id = $2 AND m.suspect_id = $3 AND m.role = 'player'`,
-    [userId, caseId, suspectId],
+      WHERE r.user_id = $1 AND r.case_id = $2 AND m.role = 'player'`,
+    [userId, caseId],
   );
   return rows[0].count;
 }
@@ -105,20 +105,20 @@ router.post("/runs/:runId/chat", requireUser, async (req, res) => {
   if (!provider) throw chatUnavailable();
 
   // Check the cap and record the question in one transaction, locked per
-  // player, case and suspect, so two quick questions can't both take the
-  // last place. The AI is called after the commit, so no lock is held while
-  // waiting; if it fails, the question is taken back out.
+  // player and case, so two quick questions (to any suspects) can't both take
+  // the last place. The AI is called after the commit, so no lock is held
+  // while waiting; if it fails, the question is taken back out.
   const client = await db.getPool().connect();
   let asked;
   let history;
   let questionId;
   try {
     await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`chat:${req.user.id}:${run.case_id}:${suspect.id}`]);
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`chat:${req.user.id}:${run.case_id}`]);
     const status = await client.query("SELECT status FROM runs WHERE id = $1", [run.id]);
     if (status.rows[0]?.status !== "active") throw runClosed();
 
-    asked = await questionsAsked(client, req.user.id, run.case_id, suspect.id);
+    asked = await questionsAsked(client, req.user.id, run.case_id);
     if (asked >= MESSAGE_CAP) throw noMessagesLeft();
 
     history = await conversation(client, run.id, suspect.id);
@@ -169,7 +169,7 @@ router.get("/runs/:runId/chat/:suspectId", requireUser, async (req, res) => {
 
   const [messages, asked] = await Promise.all([
     conversation(db, run.id, suspect.id),
-    questionsAsked(db, req.user.id, run.case_id, suspect.id),
+    questionsAsked(db, req.user.id, run.case_id),
   ]);
   res.json({ messages, messagesLeft: Math.max(0, MESSAGE_CAP - asked) });
 });

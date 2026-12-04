@@ -1,1 +1,1 @@
-{ "error": { "code": "noMessagesLeft", "message": "You've asked this suspect all the questions you can for this case. The evidence will have to do the rest." } }
+{ "error": { "code": "noMessagesLeft", "message": "You've used all your questions for this case. The evidence will have to do the rest." } }

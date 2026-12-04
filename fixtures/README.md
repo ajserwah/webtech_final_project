@@ -54,13 +54,14 @@ non-empty string of at most 500 characters (longer is the shared `badBody`).
 
 - `chat.send.ok`: 200, `{ reply, messagesLeft }`. `reply` is plain text from
   the suspect; put it on the page with `textContent`. `messagesLeft` is how many
-  more questions the player can ask **this suspect in this case**: 20 to start
-  (placeholder), counted across every run of the case, so a new run doesn't
-  reset it. It is 0 after the last allowed question.
+  more questions the player can ask **in this case, to all its suspects
+  together**: 20 to start, counted across every run of the case, so a new run
+  doesn't reset it. It is 0 after the last allowed question. A question to one
+  suspect lowers the count for all of them.
 - `chat.send.noSuspect`: 422, same as the links and accusation one.
 - `chat.send.noPersona`: 422. A real suspect who can't be chatted with (the case
   gives them no persona). Every case can be solved without chat.
-- `chat.send.noMessagesLeft`: 409. The cap for this suspect is used up.
+- `chat.send.noMessagesLeft`: 409. All 20 questions for this case are used up.
 - `chat.send.rateLimited`: 429, with a `Retry-After` header in seconds.
 - `chat.send.chatUnavailable`: 503. The AI provider failed or timed out, chat
   is switched off on this server, or the server's daily limit on AI calls is
@@ -73,8 +74,8 @@ chatted with.
 
 - `chat.history.ok`: 200, `{ messages: [ { role, text } ], messagesLeft }`.
   `role` is `player` or `suspect`, oldest first, this run only. `messages` is
-  empty before the first question. `messagesLeft` is the same count as in
-  `chat.send.ok`.
+  empty before the first question. `messagesLeft` is the same case-wide count
+  as in `chat.send.ok`, so it's the same whichever suspect you ask about.
 - `chat.history.noSuspect`: 404. The suspect id in the address isn't in this case.
 - `chat.history.noPersona`: 422, same as `chat.send.noPersona`.
 
