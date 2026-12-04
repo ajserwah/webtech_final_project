@@ -48,6 +48,20 @@ test("case 2: the hidden pages and the answer never reach the public case file",
   assert.doesNotMatch(list, /event=7/);
 });
 
+test("case 2: every suspect has a chat persona that gives away no clue", () => {
+  const c2 = real.get("case-2");
+  const personas = c2.secret.personas;
+  assert.deepStrictEqual(Object.keys(personas).sort(), c2.public.suspects.map((s) => s.id).sort());
+  // A slip only nudges toward a page: no persona holds a hidden address or
+  // the exact time the money left, which the player has to find themselves.
+  for (const [id, persona] of Object.entries(personas)) {
+    const text = JSON.stringify(persona);
+    for (const clue of ["event=7", "time=10:42", "name=yaw", "10:42", "11:05"]) {
+      assert.ok(!text.includes(clue), `${id}'s persona mentions ${clue}`);
+    }
+  }
+});
+
 // --- Database-backed: one full play-through of Case 2 ---
 
 test("case 2 plays through: find every clue by its address, then close the case", { skip: SKIP_DB }, async (t) => {
