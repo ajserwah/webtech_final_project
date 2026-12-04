@@ -817,7 +817,7 @@
 									"value": "application/json; charset=utf-8"
 								}
 							],
-							"body": "{\n  \"runId\": \"r_8f3k2q\",\n  \"caseId\": \"case-1\",\n  \"mode\": \"story\",\n  \"status\": \"active\",\n  \"clues\": [\n    {\n      \"clueId\": \"C1\",\n      \"notebookText\": \"Post 482 was made on Tuesday at 9:04 PM from account u7731. The page says Anonymous, but the builder's debug note kept the account number.\",\n      \"foundAt\": \"2026-11-21T10:02:11Z\"\n    }\n  ],\n  \"links\": [\n    {\n      \"clueId\": \"C1\",\n      \"suspectId\": \"selina\"\n    }\n  ],\n  \"hintsUsed\": 1,\n  \"score\": null\n}"
+							"body": "{\n  \"runId\": \"r_8f3k2q\",\n  \"caseId\": \"case-1\",\n  \"siteBase\": \"http://localhost:3001/r/q7m2x9kd4w\",\n  \"mode\": \"story\",\n  \"status\": \"active\",\n  \"clues\": [\n    {\n      \"clueId\": \"C1\",\n      \"notebookText\": \"Post 482 was made on Tuesday at 9:04 PM from account u7731. The page says Anonymous, but the builder's debug note kept the account number.\",\n      \"foundAt\": \"2026-11-21T10:02:11Z\"\n    }\n  ],\n  \"links\": [\n    {\n      \"clueId\": \"C1\",\n      \"suspectId\": \"selina\"\n    }\n  ],\n  \"hintsUsed\": 1,\n  \"score\": null\n}"
 						},
 						{
 							"name": "404 noRun",
