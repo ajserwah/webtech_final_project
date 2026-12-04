@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suspect chat (development) | Case Closed</title>
+
+    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/suspect-chat.css">
+</head>
+<body class="cc-surface" style="margin: 0">
+
+    <!-- Development only: shows the suspect chat piece on its own until
+         play.html mounts it. Delete this page (and js/pages/dev-chat.js) then.
+         /dev-chat.html?fake                              fake data, every reply works
+         /dev-chat.html?fake=chat.send.chatUnavailable    see one error (any chat.* fixture)
+         /dev-chat.html?run=<runId>                       a real run on the server -->
+    <main style="max-width: 760px; margin: 0 auto; padding: var(--space-6) var(--space-4)">
+        <p class="cc-eyebrow">Development page</p>
+        <div id="chat"></div>
+    </main>
+
+    <script type="module" src="/js/pages/dev-chat.js"></script>
+</body>
+</html>
