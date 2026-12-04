@@ -11,6 +11,9 @@ import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
 import { getCookies, getSource, getSourceByPath, saveClue } from "/js/lib/api.js";
 import { isConnected, request, send as tellPage } from "/js/lib/reporter.js";
+// findToken: the 8-character code in a line, element or cookie (shared with
+// the Notebook's hard-mode paste box)
+import { findToken } from "/js/lib/clue-code.js";
 
 // Every tool the engine knows, in the order players unlock them.
 const TOOLS = [
@@ -396,16 +399,6 @@ export function mount(root, { run, caseData }) {
   });
 
   updateSave();
-}
-
-// A clue's proof is an 8-character token disguised in the line (a ref=, an
-// entry ID). Decoys look the same; only the server can tell them apart.
-// Tokens use only 2-9 and capital letters without I, L and O (the server's
-// alphabet), so lowercase runs like "22height" in a data: URL never count.
-// Prefers a run with a digit in it; a token can be all letters, though.
-function findToken(text) {
-  const candidates = text.match(/(?<![A-Za-z0-9])[2-9A-HJKMNP-Z]{8}(?![A-Za-z0-9])/g) ?? [];
-  return candidates.find((word) => /[0-9]/.test(word)) ?? candidates[0] ?? null;
 }
 
 // A cookie's expiry in words, on the story's own clock: the case writes it
