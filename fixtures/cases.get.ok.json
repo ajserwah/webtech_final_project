@@ -1,39 +1,83 @@
 {
   "id": "case-1",
   "number": 1,
-  "title": "The leaked secret.",
+  "title": "The Leaked Secret",
   "concept": "html",
-  "label": "Tutorial",
+  "label": "Easy",
   "theme": "night",
-  "contentNotes": ["Online harassment"],
+  "contentNotes": [
+    "Mild online harassment",
+    "Family money trouble",
+    "A classmate who follows someone around"
+  ],
   "story": {
-    "summary": "Someone posted Caitlin's secret on CampusGist under an anonymous account. Find out who wrote the post. (Placeholder until Case 1's script is final.)",
-    "amaIntro": "Every page is built by someone, and builders leave notes. Let's see what this one left behind. (Placeholder.)"
+    "summary": "On Tuesday night, an anonymous post on CampusGist exposed the private family troubles of Caitlin Nana Afua Badu, and by Wednesday morning the whole campus was talking.",
+    "amaIntro": "Welcome, Detective. Someone posted a cruel secret about Caitlin Badu, and nobody will own up. I have three people to talk to and three stories that all sound fine. Read their statements first. Then I will show you how to hear what the page itself is whispering."
   },
   "suspects": [
-    { "id": "selina", "name": "Selina Owusu-Mensah", "handle": "@sel_om", "role": "Popular student leader",
-      "statement": "I barely know Caitlin. Why would I waste my time posting about her? (Placeholder.)" },
-    { "id": "abena", "name": "Abena Tetteh", "handle": "@abena_t", "role": "Caitlin's first friend on campus",
-      "statement": "Caitlin told me everything. I would never share it. (Placeholder.)" },
-    { "id": "kwesi", "name": "Kwesi", "handle": "@kwesi_a", "role": "Writes a personal blog (placeholder)",
-      "statement": "I write about my own life, not anyone else's. (Placeholder.)" }
+    {
+      "id": "selina",
+      "name": "Selina Owusu-Mensah",
+      "handle": "@sel_om",
+      "role": "Popular student leader",
+      "statement": "I have never even used CampusGist. It is for people with too much time. On Tuesday I was in the library until 10 PM preparing my SRC presentation, and the librarian will tell you the same. I am not Caitlin's biggest fan, but I am not a gossip."
+    },
+    {
+      "id": "abena",
+      "name": "Abena Tetteh",
+      "handle": "@abena_t",
+      "role": "Caitlin's first friend on campus",
+      "statement": "Caitlin is my friend. On Tuesday I was with her at Adom Hall until about 9:50 PM, then I went back to my own room. She trusted me with that secret. Why would I ever post it?"
+    },
+    {
+      "id": "kwesi",
+      "name": "Kwesi Ampofo",
+      "handle": "@kwesi_a",
+      "role": "Classmate who is always nearby",
+      "statement": "I was in my room all evening working on my blog. I just look out for Caitlin, because someone has to. I do not understand why everyone looks at me like that."
+    }
   ],
-  "witnesses": [
-    { "name": "Caitlin", "role": "Whose secret was posted",
-      "statement": "Only a few people knew. Now the whole campus does. (Placeholder.)" }
+  "witnesses": [],
+  "tools": [
+    "source",
+    "inspector"
   ],
-  "tools": ["source"],
   "ama": {
     "tutorial": [
-      "This is the Page Source viewer. It shows the HTML the page was built from, not just what appears on screen. (Placeholder.)",
-      "Builders leave comments in the source that never show on the page. Look for lines that start with <!--. (Placeholder.)"
+      "This is your Detective Toolkit. Think of it as a pair of headphones for a web page. The page looks quiet, but put these on and you can hear what it is hiding.",
+      "Every page is built from text called HTML. The browser turns it into what you see, but the original text is still there. Open the Page Source viewer on the CampusGist post. Look for lines that start with an arrow and two dashes. Those are comments, notes to the builders that the page never shows.",
+      "Found something? Save it to your notebook. A clue you do not save is a clue you will forget.",
+      "Some things are on the page but hidden from view. The Element Inspector lets you click a part of the page and see its code, hidden parts included. Try it on the library check-in board.",
+      "Now drag each clue onto the suspect it points to. When you are sure, make your accusation."
     ]
   },
   "pages": [
-    { "id": "post-482", "title": "CampusGist", "path": "/post/482" },
-    { "id": "library-board", "title": "Library check-in board", "path": "/library/check-in" },
-    { "id": "kwesi-blog", "title": "Kwesi's blog", "path": "/blog" }
+    {
+      "id": "post-482",
+      "title": "CampusGist: the post",
+      "path": "/post/482"
+    },
+    {
+      "id": "home",
+      "title": "CampusGist: latest",
+      "path": "/"
+    },
+    {
+      "id": "members",
+      "title": "CampusGist: members",
+      "path": "/members"
+    },
+    {
+      "id": "library-board",
+      "title": "Library check-in board",
+      "path": "/library/check-in"
+    },
+    {
+      "id": "kwesi-blog",
+      "title": "Kwesi's blog",
+      "path": "/blog"
+    }
   ],
   "startPage": "post-482",
-  "clueCount": 3
+  "clueCount": 6
 }

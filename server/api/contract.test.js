@@ -112,8 +112,8 @@ const CONTRACTS = [
   {
     fixture: "cases.get.ok",
     status: 200,
-    // The stub case has no content notes; Case 1 has one.
-    allow: { emptyArrays: ["contentNotes"] },
+    // The stub case has no content notes and Case 1 has no witnesses.
+    allow: { emptyArrays: ["contentNotes", "witnesses"] },
     produce: (h) => h.player.call("GET", "/cases/_test"),
   },
   {
