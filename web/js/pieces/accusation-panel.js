@@ -88,7 +88,7 @@ export function mount(root, { run, caseData }) {
     draw();
     try {
       const response = await accuse(run.runId, chosen.id);
-      const { result, line, score, lessonCard } = response;
+      const { result, line, score, scoreBreakdown, lessonCard } = response;
       busy = false;
       closed = result === "correct";
       message.textContent = AFTER[result] ?? "";
@@ -97,6 +97,7 @@ export function mount(root, { run, caseData }) {
         result,
         line,
         ...(score !== undefined && { score }),
+        ...(scoreBreakdown !== undefined && { scoreBreakdown }),
         ...(lessonCard !== undefined && { lessonCard }),
       });
       if (!closed) accuseButton.focus(); // it was disabled while waiting, which drops focus
