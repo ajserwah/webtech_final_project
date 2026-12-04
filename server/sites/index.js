@@ -10,6 +10,7 @@ const express = require("express");
 const db = require("../db/pool");
 const { findPage } = require("../engine/cases");
 const { renderPage, renderCookies } = require("./render");
+const { publicOrigin } = require("../serve-config");
 
 const REPORTER_FILE = path.join(__dirname, "..", "..", "reporter", "reporter.js");
 
@@ -19,7 +20,7 @@ const SITE_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 const router = express.Router();
 
 function gameOrigin() {
-  return process.env.GAME_ORIGIN || `http://localhost:${process.env.PORT_GAME || 3000}`;
+  return publicOrigin(process.env.GAME_ORIGIN, `http://localhost:${process.env.PORT_GAME || 3000}`);
 }
 
 function notFound(res) {
@@ -29,6 +30,11 @@ function notFound(res) {
 router.use((req, res, next) => {
   res.set("X-Content-Type-Options", "nosniff");
   next();
+});
+
+// Health check for the hosting platform. No database: just "the process is up".
+router.get("/health", (req, res) => {
+  res.json({ ok: true });
 });
 
 // Read on every request so edits show up without a restart. (Not sendFile:
