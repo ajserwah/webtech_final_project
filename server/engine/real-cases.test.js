@@ -78,6 +78,24 @@ test("case 1: the chain's clues are in the page but never in the public case fil
   assert.match(c1.pages.get("library-board"), /<li style="display:none">[^\n]*Selina Owusu-Mensah, checked out[^\n]*\{\{token:C4\}\}/);
 });
 
+test("case 3: addresses reach the right pages, and the answer stays secret", () => {
+  const c3 = real.get("case-3");
+  const at = (pathname, search) => findPage(c3, pathname, search)?.id ?? null;
+  for (const n of [1, 2, 3, 4]) assert.strictEqual(at("/session", `?id=${n}`), `session-${n}`);
+  assert.strictEqual(at("/session", "?id=5"), "session-default");
+  assert.strictEqual(at("/dashboard", "?creator=dela"), "dash-dela");
+  assert.strictEqual(at("/dashboard", "?creator=kj"), "dash-kj");
+  assert.strictEqual(at("/dashboard", "?creator=efua"), "dash-default");
+
+  const pub = JSON.stringify(c3.public);
+  for (const hidden of ["D-4471", "creator=kj", "11,400", "ch_session", "culprit", "Hall 4"]) {
+    assert.ok(!pub.includes(hidden), `case.json mentions ${hidden}`);
+  }
+  // KJ's dashboard is never linked; the refused row is in the code but hidden.
+  for (const html of c3.pages.values()) assert.doesNotMatch(html, /creator=kj/);
+  assert.match(c3.pages.get("doorlog"), /<tr style="display:none">\s*<td>9:21 PM<\/td><td>Refused: studio pass suspended<\/td><td>Efua Manu<\/td>/);
+});
+
 // --- Database-backed: full play-throughs ---
 
 // The pool is shared by every play-through, so it is closed once, at the end.
@@ -206,4 +224,55 @@ test("case 2 plays through: find every clue by its address, then close the case"
   assert.match(done.body.line, /^Case closed\. Kofi/);
   assert.strictEqual(done.body.lessonCard.parts.length, 2);
   assert.strictEqual(done.body.score, 80); // placeholder scoring: two wrong accusations
+});
+
+test("case 3 plays through: read the cookies, spot the forgery, close the case", { skip: SKIP_DB }, async (t) => {
+  const { api, start } = await playSetup(t, ["case-3"], "case3");
+  const run = await start("case-3");
+  const jar = async (address) => {
+    const res = await api.call("GET", `/runs/${run.runId}/cookies?path=${encodeURIComponent(address)}`);
+    assert.strictEqual(res.status, 200, address);
+    return Object.fromEntries(res.body.cookies.map((c) => [c.name, c]));
+  };
+  const expect = async (token, clueId) => assert.strictEqual((await run.save(token)).body.clueId, clueId);
+
+  // KJ's own 7:50 session: its entry ref is a decoy.
+  assert.strictEqual((await run.save((await jar("/session?id=1")).ch_entry.value)).body.error.code, "notEvidence");
+
+  // C1: Papa's cookie expires 10:40 PM, so he logged in at 9:40.
+  const papa = await jar("/session?id=4");
+  assert.deepStrictEqual(papa.ch_session, { name: "ch_session", value: "papa.D-6120.f3b9e0", expires: "2026-11-27T22:40:00Z", path: "/" });
+  await expect(papa.ch_entry.value, "C1");
+
+  // C2: the hidden refused row in the door log.
+  const doorlog = (await run.site("/studio/doorlog")).html;
+  await expect(grab(doorlog, `Efua Manu</td><td>none</td><td class="ref">${TOKEN}`), "C2");
+
+  // C3: the guest feed comment in the stream control page's source.
+  await expect(grab((await run.site("/studio/stream")).html, `guest feed: dela\\.quaye[^>]*feed ${TOKEN} -->`), "C3");
+
+  // C4: the forged cookie, read the way a browser gets it from the case site.
+  const forged = await run.site("/session?id=3");
+  assert.ok(forged.setCookie.some((c) => c.startsWith("ch_session=ghostryder.D-4471.test;") && /Expires=Thu, 31 Dec 2099/.test(c)));
+  await expect(grab(forged.setCookie.join("\n"), `ch_entry=${TOKEN};`), "C4");
+
+  // C5: Nana Yaw's real cookie uses the same device.
+  const nyaw = await jar("/session?id=2");
+  assert.match(nyaw.ch_session.value, /^nyaw\.D-4471\./);
+  await expect(nyaw.ch_entry.value, "C5");
+
+  // C6: change creator=dela to creator=kj.
+  await expect(grab((await run.site("/dashboard?creator=kj")).html, `dashboard ref ${TOKEN}`), "C6");
+
+  // GhostRyder is the expected wrong answer.
+  assert.match((await run.accuse("ghostryder")).body.line, /expire in 2099/);
+
+  // The forgery alone points at someone; the matching device names him.
+  await run.link("C4", "nyaw");
+  assert.strictEqual((await run.accuse("nyaw")).body.result, "noProof");
+  await run.link("C5", "nyaw");
+  const done = await run.accuse("nyaw");
+  assert.strictEqual(done.body.result, "correct");
+  assert.match(done.body.line, /^Case closed\. Nana Yaw/);
+  assert.strictEqual(done.body.score, 90); // placeholder scoring: one wrong accusation
 });

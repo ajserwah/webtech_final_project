@@ -1,0 +1,96 @@
+{
+  "id": "case-3",
+  "number": 3,
+  "title": "The Last Livestream",
+  "concept": "cookies",
+  "label": "Hard",
+  "theme": "midnight",
+  "contentNotes": [
+    "A death (off-screen, no details)",
+    "Online hate",
+    "A manager mishandling money"
+  ],
+  "story": {
+    "summary": "On Friday night, campus creator Kojo \"KJ\" Adjei was found dead in the Student Union media room, shortly after ending his weekly livestream. The police place his death between 9:10 and 9:25 PM.",
+    "amaIntro": "Detective, this is the hardest one. KJ Adjei is dead, the police have asked Student Affairs to read ClipHub's records, and I have five people who all have a story. Read their statements first. Then I will show you one more tool, and after that you are on your own."
+  },
+  "suspects": [
+    {
+      "id": "efua",
+      "name": "Efua Manu",
+      "handle": "@efua.manu",
+      "role": "KJ's girlfriend",
+      "statement": "I was in my hostel all night. I have not been to the Student Union since we argued last week, and we had already made up by text. I loved him."
+    },
+    {
+      "id": "dela",
+      "name": "Dela Quaye",
+      "handle": "@delaquaye",
+      "role": "Co-host and fellow creator",
+      "statement": "I co-hosted from my hostel room, on video. When the stream ended at 9:05 I closed my laptop. I was never in the media room. Yes, my channel is small next to his. But KJ told me last week he did not trust his sponsor numbers, and I think someone has been cheating him."
+    },
+    {
+      "id": "nyaw",
+      "name": "Nana Yaw Sarpong",
+      "handle": "@nanayaw.mgmt",
+      "role": "KJ's manager",
+      "statement": "I opened the studio at 7:55 and left at about 8:30 for a sponsor call from my hostel. I watched the rest of the stream on my phone. KJ was my best client and my friend. I had nothing to gain from this."
+    },
+    {
+      "id": "papa",
+      "name": "Papa Kwame Osei",
+      "handle": "@papakwame",
+      "role": "KJ's best friend",
+      "statement": "I got there at about 9:40 to take KJ for waakye after the stream. At first I told security the door was open, but that was wrong: it was locked and I opened it from the ClipHub app on my phone. I was panicking. I did not touch anything."
+    },
+    {
+      "id": "ghostryder",
+      "name": "Kelvin Ofori",
+      "handle": "@ghostryder",
+      "role": "Posted hateful comments about KJ for months",
+      "statement": "Yes, I posted those comments about KJ, and I am ashamed of them. But I do not have a studio pass and I was in the library until 10 PM. I have never been near the media room."
+    }
+  ],
+  "witnesses": [],
+  "tools": [
+    "source",
+    "inspector",
+    "url",
+    "cookies"
+  ],
+  "ama": {
+    "tutorial": [
+      "Your headphones just picked up one more frequency. This is the Cookie jar.",
+      "A cookie is a small note a website saves in your browser so it remembers you. When you log in to ClipHub, it saves a session cookie, so you do not have to log in again on every page.",
+      "A cookie has a name, a value and an expiry. In ClipHub the value has three parts: the person, the device and a token. The expiry says when the note stops working.",
+      "ClipHub sessions last exactly one hour. So if you take an hour off the expiry, you get the time the person logged in.",
+      "A cookie lives in the browser, on the person's own device. Keep that in mind.",
+      "Open the door log and find the 9:40 entry. Click View session and read the expiry. Papa says he arrived at 9:40. Does the cookie agree?"
+    ]
+  },
+  "pages": [
+    {
+      "id": "home",
+      "title": "ClipHub studio: Student Union media room",
+      "path": "/"
+    },
+    {
+      "id": "doorlog",
+      "title": "Studio door log",
+      "path": "/studio/doorlog"
+    },
+    {
+      "id": "stream",
+      "title": "Stream control",
+      "path": "/studio/stream"
+    },
+    {
+      "id": "dash-dela",
+      "title": "Creator dashboard: Dela Quaye",
+      "path": "/dashboard?creator=dela",
+      "file": "dashboard/dela.html"
+    }
+  ],
+  "startPage": "home",
+  "clueCount": 6
+}

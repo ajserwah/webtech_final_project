@@ -126,7 +126,8 @@ player. Only ids come from the API: badge names, art and rules live in code.
 
 - `suspects[].statement`: what each suspect says, shown before the player investigates.
 - `witnesses`: `[ { name, role, statement } ]`, people who aren't suspects.
-- `tools`: the Toolkit tabs this case unlocks, e.g. `["source", "inspector"]` for Case 1, `["source", "url"]` for Case 2.
+- `tools`: the Toolkit tabs this case unlocks, e.g. `["source", "inspector"]` for Case 1, `["source", "url"]` for Case 2,
+  `["source", "inspector", "url", "cookies"]` for Case 3.
 - `ama.tutorial`: Ama's lines introducing the case's new tool, in order.
 
 All four are optional in a case package, so a real case may leave one out.
