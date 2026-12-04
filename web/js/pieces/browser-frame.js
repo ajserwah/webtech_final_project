@@ -9,6 +9,11 @@
 // every load, navigated for in-page changes); when that isn't the page the
 // frame last opened, the tabs and address bar follow it and pageOpened is
 // announced again, with pageId null for a page the case doesn't list.
+//
+// In cases with the "url" tool the address bar is the URL reader: the player
+// can edit the address and press Enter (or Go) to open any path on this run's
+// case site, including pages no tab links to. Escape puts the address back.
+// Without that tool the bar stays read-only.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit } from "/js/lib/events.js";
@@ -19,11 +24,13 @@ export function mount(root, { run, caseData }) {
   const siteBase = run.siteBase;
   let current = pages.find((page) => page.id === caseData.startPage) ?? pages[0];
   let shownPath = null; // the case path the frame is showing, e.g. "/post/482"
+  const urlReader = (caseData.tools ?? []).includes("url");
 
   const tabs = pages.map((page) =>
     el("button", { class: "cc-browser__tab", type: "button", onClick: () => open(page) }, page.title),
   );
-  const address = el("span", { class: "cc-browser__url" });
+  const reader = urlReader ? urlReaderParts() : null;
+  const address = reader ? reader.input : el("span", { class: "cc-browser__url" });
   // Without a site origin or any pages there's nothing to load: say so in the frame
   const frame = siteBase && current
     ? el("iframe", {
@@ -44,7 +51,8 @@ export function mount(root, { run, caseData }) {
   clear(root).append(
     el("section", { class: "cc-browser", "aria-label": "Case website" },
       tabs.length ? el("div", { class: "cc-browser__tabs", role: "toolbar", "aria-label": "Pages" }, tabs) : null,
-      el("div", { class: "cc-browser__bar" }, address),
+      reader ? el("div", { class: "cc-browser__bar play-url" }, reader.form, reader.message)
+        : el("div", { class: "cc-browser__bar" }, address),
       el("div", { class: "cc-browser__site" }, frame),
     ),
   );
@@ -60,9 +68,9 @@ export function mount(root, { run, caseData }) {
     current = page;
     shownPath = page.path;
     markTab(page);
-    address.textContent = addressFor(page.path);
+    showAddress(page.path);
     if (siteBase) pageChanging();
-    if (siteBase) frame.src = new URL(page.path.replace(/^\//, ""), `${siteBase.replace(/\/$/, "")}/`).href;
+    if (siteBase) frame.src = siteUrl(page.path);
     // Still announced without a site, so the toolkit can show the page source
     emit("pageOpened", { pageId: page.id, path: page.path });
   }
@@ -77,8 +85,137 @@ export function mount(root, { run, caseData }) {
     const exact = pages.find((page) => page.path === path) ?? null;
     current = exact ?? pages.find((page) => page.path === path.split("?")[0]) ?? null;
     markTab(current); // the nearest listed page keeps its tab lit
-    address.textContent = addressFor(path);
+    showAddress(path);
     emit("pageOpened", { pageId: exact?.id ?? null, path });
+  }
+
+  function showAddress(path) {
+    if (reader) reader.show(addressFor(path));
+    else address.textContent = addressFor(path);
+  }
+
+  // The full address on the sites origin for a case path
+  function siteUrl(path) {
+    return new URL(path.replace(/^\//, ""), `${siteBase.replace(/\/$/, "")}/`).href;
+  }
+
+  // ---------- URL reader ----------
+
+  function urlReaderParts() {
+    const input = el("input", {
+      class: "cc-browser__url play-url__field",
+      id: "play-url-field",
+      type: "text",
+      inputmode: "url",
+      autocomplete: "off",
+      autocapitalize: "off",
+      autocorrect: "off",
+      spellcheck: "false",
+      "aria-describedby": "play-url-message",
+      onKeydown: (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        reset();
+      },
+      onInput: () => setError(null),
+    });
+    const message = el("p", { class: "play-url__message", id: "play-url-message", role: "status" });
+    const form = el("form", {
+      class: "play-url__form",
+      "aria-label": "Address bar",
+      onSubmit: (event) => {
+        event.preventDefault();
+        go(input.value);
+      },
+    },
+      el("label", { class: "play-url__label", for: "play-url-field" }, "Page address"),
+      input,
+      el("button", { class: "cc-btn cc-btn--on-light play-url__go", type: "submit" }, "Go"),
+    );
+    if (!siteBase) message.textContent = "The case website isn't available, so pages won't load here.";
+
+    let shown = "";
+    function show(text) {
+      shown = text;
+      input.value = text;
+      setError(null);
+    }
+    function reset() {
+      input.value = shown;
+      setError(null);
+    }
+    function setError(text) {
+      if (text) {
+        input.setAttribute("aria-invalid", "true");
+        message.textContent = text;
+      } else {
+        input.removeAttribute("aria-invalid");
+        message.textContent = siteBase ? "" : "The case website isn't available, so pages won't load here.";
+      }
+    }
+    return { form, input, message, show, setError };
+  }
+
+  // The player pressed Enter or Go: open the typed address if it is on this site
+  function go(typed) {
+    const result = readAddress(typed);
+    if (result.error) {
+      reader.setError(result.error);
+      return;
+    }
+    const { path } = result;
+    if (path === shownPath) {
+      reader.show(addressFor(path)); // tidy what they typed; the page is already open
+      return;
+    }
+    if (siteBase) pageChanging();
+    // Same path as a page that moved by itself: tabs, address bar and pageOpened
+    // follow now, and the reporter's "ready" for this path then changes nothing.
+    followed(path);
+    if (siteBase) frame.src = siteUrl(result.href);
+  }
+
+  // Turns what the player typed into a case path ("/dashboard?creator=kj"), or
+  // says in plain words why it can't be opened. Only paths on this run's site.
+  function readAddress(typed) {
+    const outside = "That address isn't on this case website. Type a path that starts with /, like /about.";
+    let text = String(typed ?? "").trim();
+    if (!text) return { error: "Type a path that starts with /, like /about." };
+
+    const host = siteHost();
+    if (host) {
+      const lower = text.toLowerCase();
+      for (const prefix of [`http://${host}`, `https://${host}`, host]) {
+        if (lower.startsWith(prefix.toLowerCase()) && /^[/?#]|^$/.test(text.slice(prefix.length))) {
+          text = text.slice(prefix.length) || "/";
+          break;
+        }
+      }
+    }
+    if (text.startsWith("?") || text.startsWith("#")) text = `/${text}`;
+    // "//x" and "/\x" mean another host to a browser; anything else must be a path
+    if (!text.startsWith("/") || /^\/[/\\]/.test(text)) return { error: outside };
+
+    // Resolve against the run's site, so "/../" can't climb out of it
+    const base = siteBase ? siteBase.replace(/\/$/, "") : "http://case.invalid";
+    let url;
+    try {
+      url = new URL(text.slice(1), `${base}/`);
+    } catch {
+      return { error: outside };
+    }
+    const root = new URL(`${base}/`);
+    if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) return { error: outside };
+    const path = `/${url.pathname.slice(root.pathname.length)}${url.search}`;
+    return { path, href: `${path}${url.hash}` };
+  }
+
+  function siteHost() {
+    try {
+      return siteBase ? new URL(siteBase).host : null;
+    } catch {
+      return null;
+    }
   }
 
   onReporter("ready", ({ path }) => followed(path));

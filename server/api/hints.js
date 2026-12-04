@@ -4,6 +4,8 @@ const db = require("../db/pool");
 const { ApiError } = require("./errors");
 const { requireUser } = require("./auth");
 const { findOwnRun } = require("./runs");
+// What each hint costs is part of the score rule, so it lives in scoring.js.
+const { hintCost } = require("../engine/scoring");
 
 const router = express.Router();
 
@@ -13,14 +15,6 @@ function runClosed() {
 
 function noMoreHints() {
   return new ApiError(409, "noMoreHints", "That's every hint for this case. You already have what you need.");
-}
-
-// PLACEHOLDER until scoring is decided: level 1 is free, level 2 costs 5,
-// level 3 and up cost 10.
-function hintCost(level) {
-  if (level <= 1) return 0;
-  if (level === 2) return 5;
-  return 10;
 }
 
 // The clue a hint should point at: the first required clue not found yet,

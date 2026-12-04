@@ -1,7 +1,11 @@
 // Suspect chat: pick a suspect, ask them questions, read their replies.
 //
 //   import { mount } from "/js/pieces/suspect-chat.js";
-//   mount(document.querySelector("#chat"), { runId, suspects });
+//   mount(document.querySelector("#chat"), { runId, suspects, closed });
+//
+// closed (optional) says the run is already closed. The piece also closes
+// itself when it hears accusationMade with a correct result, as the hint
+// button and toolkit do: the conversation stays readable, asking stops.
 //
 // suspects is case.json's list in script order; that order sets each
 // suspect's colour (suspect-1 to suspect-4). The conversation lives on the
@@ -11,6 +15,7 @@
 
 import * as api from "/js/lib/api.js";
 import { el, clear } from "/js/lib/dom.js";
+import { on } from "/js/lib/events.js";
 
 const MAX_LENGTH = 500; // see fixtures/README.md: longer is badBody
 
@@ -21,11 +26,14 @@ const NO_RETRY = new Set([...RUN_STOPPED, "noPersona", "noSuspect", "noMessagesL
 
 let mounted = 0; // keeps element ids unique if the piece is mounted twice
 
-export function mount(element, { runId, suspects }) {
+// Shown once the case is closed: the same words as the server's runClosed.
+const CLOSED = { code: "runClosed", message: "This case is closed. Start a new run to keep playing." };
+
+export function mount(element, { runId, suspects, closed = false }) {
   const uid = `chat-${++mounted}`;
   const chats = new Map(); // suspect id -> that suspect's conversation (see chatFor)
   let current = suspects[0]?.id ?? null;
-  let stopped = null; // the ApiError that ended the run for chat, if any
+  let stopped = closed ? CLOSED : null; // the ApiError that ended the run for chat, if any
   let questionsLeft = null; // for the whole case, shared by every suspect; from the server
 
   // --- Elements -----------------------------------------------------------
@@ -84,6 +92,12 @@ export function mount(element, { runId, suspects }) {
 
   if (current) select(current);
   else setStatus("This case has no suspects to question.");
+
+  on("accusationMade", ({ result }) => {
+    if (result !== "correct" || stopped) return;
+    stopped = CLOSED;
+    if (current) render();
+  });
 
   // --- State --------------------------------------------------------------
 

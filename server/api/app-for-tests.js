@@ -25,11 +25,12 @@ function loadTestCases() {
 // Starts a game-origin-like app (session + /api, with the stub case) on a free port.
 // options.cases swaps in another cases Map (same shape as loadCases returns).
 // options.locals adds to app.locals, e.g. { chatProvider } for suspect chat.
+// options.store picks the session store (default: in-memory).
 async function startApp(t, options = {}) {
   const app = express();
   app.locals.cases = options.cases ?? loadTestCases();
   Object.assign(app.locals, options.locals);
-  app.use(createSession({ SESSION_SECRET: "test-secret" }));
+  app.use(createSession({ SESSION_SECRET: "test-secret" }, { store: options.store }));
   app.use("/api", api);
   const server = await new Promise((resolve) => {
     const s = app.listen(0, () => resolve(s));

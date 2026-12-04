@@ -7,7 +7,7 @@ real responses have exactly the same keys.
 - One file per outcome: `area.action.outcome.json`. The success case is `.ok`.
 - Every success and every error an endpoint can return gets its own file.
   Errors are `{ "error": { "code", "message" } }`.
-- Values are realistic Case 1 data. Scores are placeholders until scoring is set.
+- Values are realistic Case 1 data.
 - Changing a fixture is a contract change: it needs a review from both the
   frontend and backend owners.
 
@@ -135,3 +135,23 @@ player. Only ids come from the API: badge names, art and rules live in code.
 All four are optional in a case package, so a real case may leave one out.
 `cases.get.ok` is the real Case 1 case file. Case 1 has no witnesses, so it
 shows `witnesses: []`; Case 2's case file has two, in the shape above.
+
+## Scoring and the run clock (contract change, needs frontend review)
+
+The score rule is settled and lives in `server/engine/scoring.js`. The server
+decides every score; the client never sends one.
+
+- `accusation.make.ok` adds `scoreBreakdown`:
+  `{ base, hints, wrongAccusations, extraClues, timeBonus }`. `base` is 100,
+  `hints` and `wrongAccusations` are 0 or less, `extraClues` and `timeBonus`
+  are 0 or more. They add up to `score` before the floor at 0, so `score` can
+  be above 100. `timeBonus` is 0 unless the run is timed.
+- `runs.get.ok` adds:
+  - `startedAt`: when the run started (ISO time, the server's clock).
+  - `closedAt`: when the right accusation closed it, `null` while active.
+  - `targetMinutes`: the timed-mode target (Easy 15, Medium 20, Hard 30),
+    `null` for story and hard runs. Draw the clock from `startedAt` and
+    `targetMinutes`; going over the target never ends the run.
+  - `scoreBreakdown`: the same object as on the accusation, `null` while active.
+- The fixture shows an active timed run, so `closedAt` and `scoreBreakdown`
+  are `null` there.

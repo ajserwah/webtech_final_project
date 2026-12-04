@@ -6,14 +6,25 @@ import { el, clear } from "/js/lib/dom.js";
 import { startRun } from "/js/lib/api.js";
 import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
 
-// Story is the only mode the play screen supports for now. Timed and Hard
-// stay visible (disabled) so players see what's coming; mode is still passed
-// to startRun, so enabling one is a matter of flipping `ready`.
+// Story and Timed are playable. Hard stays visible (disabled) so players see
+// what's coming; mode is passed to startRun, so enabling it is a matter of
+// flipping `ready`. `about` takes the case, so a mode can describe itself
+// in that case's terms.
 const MODES = [
-  { id: "story", label: "Story", ready: true, about: "No clock. Take your time and ask for hints whenever you like." },
-  { id: "timed", label: "Timed", ready: false, about: "A clock runs while you play." },
-  { id: "hard", label: "Hard", ready: false, about: "No Detective Toolkit. Use your browser's own developer tools." },
+  { id: "story", label: "Story", ready: true, about: () => "No clock. Take your time and ask for hints whenever you like." },
+  { id: "timed", label: "Timed", ready: true, about: timedAbout },
+  { id: "hard", label: "Hard", ready: false, about: () => "No Detective Toolkit. Use your browser's own developer tools." },
 ];
+
+// Timed-mode target for each case label. The server keeps the real rule and
+// decides the bonus; this only words the description.
+const TARGET_MINUTES = { Easy: 15, Medium: 20, Hard: 30 };
+
+function timedAbout(caseData) {
+  const minutes = TARGET_MINUTES[caseData.label];
+  const target = minutes ? `${minutes} minutes` : "the target time";
+  return `A clock runs from the moment you start. Finish under ${target} for bonus points; going over never ends the case.`;
+}
 
 export function mount(root, { caseData }) {
   let mode = "story";
@@ -51,7 +62,7 @@ export function mount(root, { caseData }) {
   function choose(id) {
     mode = id;
     for (const pill of pills) pill.setAttribute("aria-pressed", String(pill.dataset.mode === mode));
-    about.textContent = MODES.find((m) => m.id === mode).about;
+    about.textContent = MODES.find((m) => m.id === mode).about(caseData);
   }
 
   async function start() {

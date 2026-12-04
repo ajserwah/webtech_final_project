@@ -2,6 +2,13 @@
   "result": "correct",
   "line": "Case closed. Selina, you said you never used CampusGist and that you were in the library. The page's own code says otherwise. You will answer to Student Affairs. Solving it does not undo what Caitlin went through. If something like this happens to you or a friend, do not hide it. Screenshot it, report it, and tell someone you trust. Come and read the lesson card, then I will see you on Case 2.",
   "score": 100,
+  "scoreBreakdown": {
+    "base": 100,
+    "hints": -5,
+    "wrongAccusations": 0,
+    "extraClues": 5,
+    "timeBonus": 0
+  },
   "lessonCard": {
     "title": "What you can't see on a page can still be in the page.",
     "parts": [

@@ -91,7 +91,8 @@ test("start and resume a run", { skip: SKIP_DB }, async (t) => {
     process.env.SITES_ORIGIN = "http://sites.example";
     const res = await owner.call("GET", "/runs/" + runId);
     assert.strictEqual(res.status, 200);
-    assert.deepStrictEqual(res.body, {
+    const { startedAt, ...rest } = res.body;
+    assert.deepStrictEqual(rest, {
       runId,
       caseId: "_test",
       siteBase,
@@ -101,8 +102,40 @@ test("start and resume a run", { skip: SKIP_DB }, async (t) => {
       links: [],
       hintsUsed: 0,
       score: null,
+      closedAt: null,
+      targetMinutes: null,
+      scoreBreakdown: null,
     });
     assert.deepStrictEqual(Object.keys(res.body).sort(), Object.keys(fixture("runs.get.ok")).sort());
+
+    // startedAt is the database's started_at, as an ISO time.
+    const { rows } = await db.query("SELECT started_at FROM runs WHERE id = $1", [runId]);
+    assert.strictEqual(startedAt, rows[0].started_at.toISOString());
+  });
+
+  await t.test("a timed run has a target from the case label (unknown label: 20)", async () => {
+    const created = await owner.call("POST", "/cases/_test/runs", { mode: "timed" });
+    const res = await owner.call("GET", "/runs/" + created.body.runId);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.mode, "timed");
+    assert.strictEqual(res.body.targetMinutes, 20); // the stub's label is "Test"
+    assert.match(res.body.startedAt, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+    assert.strictEqual(res.body.closedAt, null);
+    assert.strictEqual(res.body.scoreBreakdown, null);
+  });
+
+  await t.test("a closed run returns closedAt and its saved score breakdown", async () => {
+    const created = await owner.call("POST", "/cases/_test/runs", { mode: "story" });
+    const breakdown = { base: 100, hints: -5, wrongAccusations: -10, extraClues: 5, timeBonus: 0 };
+    await db.query(
+      "UPDATE runs SET status = 'closed', closed_at = now(), score = 90, score_breakdown = $2 WHERE id = $1",
+      [created.body.runId, JSON.stringify(breakdown)],
+    );
+    const res = await owner.call("GET", "/runs/" + created.body.runId);
+    assert.strictEqual(res.body.status, "closed");
+    assert.strictEqual(res.body.score, 90);
+    assert.deepStrictEqual(res.body.scoreBreakdown, breakdown);
+    assert.ok(Date.parse(res.body.closedAt) >= Date.parse(res.body.startedAt));
   });
 
   await t.test("found clues, links and hints come back with notebook text", async () => {

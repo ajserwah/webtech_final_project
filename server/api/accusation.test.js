@@ -1,16 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { SKIP_DB, startApp, loadTestCases, client, fixture, shape, uniqueEmail } = require("./app-for-tests");
-const { scoreRun, judge, accusationLine } = require("./accusation");
+const { judge, accusationLine } = require("./accusation");
 
 // --- No database needed ---
-
-test("placeholder score: 100 minus hint costs minus 10 per wrong accusation, floor 0", () => {
-  assert.strictEqual(scoreRun({ hintLevels: [], wrongAccusations: 0 }), 100);
-  assert.strictEqual(scoreRun({ hintLevels: [1, 2, 3], wrongAccusations: 0 }), 85);
-  assert.strictEqual(scoreRun({ hintLevels: [1, 2], wrongAccusations: 2 }), 75);
-  assert.strictEqual(scoreRun({ hintLevels: [3, 3, 3], wrongAccusations: 8 }), 0);
-});
 
 test("judge: wrong suspect, culprit without proof, culprit with every required clue", () => {
   const secret = { culprit: "s-ben", requiredClues: ["C1", "C2"] };
@@ -98,6 +91,7 @@ test("accusation", { skip: SKIP_DB }, async (t) => {
       result: "correct",
       line: "Case closed. Ben left his name all over the test forum.",
       score: 100,
+      scoreBreakdown: { base: 100, hints: 0, wrongAccusations: 0, extraClues: 0, timeBonus: 0 },
       lessonCard: {
         title: "Hidden in plain sight",
         parts: [
@@ -164,6 +158,9 @@ test("accusation", { skip: SKIP_DB }, async (t) => {
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body.result, "correct");
     assert.strictEqual(res.body.score, 85); // 100 - 0 - 5 - 10
+    assert.deepStrictEqual(res.body.scoreBreakdown, {
+      base: 100, hints: -5, wrongAccusations: -10, extraClues: 0, timeBonus: 0,
+    });
     assert.strictEqual((await runRow(runId)).score, 85);
     assert.deepStrictEqual((await accusationRows(runId)).map((row) => row.result), ["wrong", "noProof", "correct"]);
   });
@@ -274,5 +271,95 @@ test("accusation", { skip: SKIP_DB }, async (t) => {
       line: "Good instinct. Now prove it. Which clues in your notebook point to him?",
     });
     assert.deepStrictEqual((await accusationRows(runId)).map((row) => row.result), ["wrong", "wrong", "noProof"]);
+  });
+
+  // The stub as an Easy case (15-minute target) with a bonus clue C3 that
+  // isn't required, on its own app. Returns a signed-in client for it.
+  async function bonusCaseClient(st, label) {
+    const cases = loadTestCases();
+    const stub = cases.get("_test");
+    const bonus = { ...stub.secret.clues[1], id: "C3", notebookText: "A bonus clue." };
+    cases.set("_test", {
+      ...stub,
+      public: { ...stub.public, label: "Easy" },
+      secret: { ...stub.secret, clues: [...stub.secret.clues, bonus] },
+    });
+    const api = client(await startApp(st, { cases }));
+    const email = uniqueEmail(label);
+    created.push(email);
+    const reg = await api.call("POST", "/auth/register", { displayName: label, email, password: "password123" });
+    assert.strictEqual(reg.status, 201);
+    return api;
+  }
+  async function newTimedRun(api, secondsAgo) {
+    const res = await api.call("POST", "/cases/_test/runs", { mode: "timed" });
+    assert.strictEqual(res.status, 201);
+    const runId = res.body.runId;
+    // Pretend the run started a while ago, on the database's clock.
+    await db.query("UPDATE runs SET started_at = now() - make_interval(secs => $2) WHERE id = $1", [runId, secondsAgo]);
+    for (const clueId of ["C1", "C2"]) {
+      await db.query("INSERT INTO found_clues (run_id, clue_id) VALUES ($1, $2)", [runId, clueId]);
+    }
+    return runId;
+  }
+
+  await t.test("timed run under target: +1 per full minute left, +5 per extra clue", async (st) => {
+    const api = await bonusCaseClient(st, "timed-under");
+    const runId = await newTimedRun(api, 9 * 60 + 30); // 9m30s on a 15-minute target
+    await db.query("INSERT INTO found_clues (run_id, clue_id) VALUES ($1, 'C3')", [runId]); // found, not pinned
+    await pinAll(api, runId, "s-ben");
+
+    const res = await accuse(api, runId, { suspectId: "s-ben" });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.result, "correct");
+    // 5m30s left: 5 full minutes. A few seconds may pass before the
+    // accusation, but not half a minute.
+    assert.deepStrictEqual(res.body.scoreBreakdown, {
+      base: 100, hints: 0, wrongAccusations: 0, extraClues: 5, timeBonus: 5,
+    });
+    assert.strictEqual(res.body.score, 110);
+
+    const { rows } = await db.query(
+      "SELECT score, score_breakdown, extract(epoch FROM closed_at - started_at)::float8 AS secs FROM runs WHERE id = $1",
+      [runId],
+    );
+    assert.strictEqual(rows[0].score, 110);
+    assert.deepStrictEqual(rows[0].score_breakdown, res.body.scoreBreakdown);
+    assert.ok(rows[0].secs >= 570 && rows[0].secs < 600, String(rows[0].secs));
+
+    const run = await api.call("GET", `/runs/${runId}`);
+    assert.strictEqual(run.body.status, "closed");
+    assert.strictEqual(run.body.score, 110);
+    assert.strictEqual(run.body.targetMinutes, 15);
+    assert.deepStrictEqual(run.body.scoreBreakdown, res.body.scoreBreakdown);
+    const secs = (Date.parse(run.body.closedAt) - Date.parse(run.body.startedAt)) / 1000;
+    assert.ok(secs >= 570 && secs < 600, String(secs));
+  });
+
+  await t.test("timed run over target: no time bonus, and the case still closes", async (st) => {
+    const api = await bonusCaseClient(st, "timed-over");
+    const runId = await newTimedRun(api, 40 * 60);
+    await accuse(api, runId, { suspectId: "s-ana" }); // wrong: -10
+    await pinAll(api, runId, "s-ben");
+
+    const res = await accuse(api, runId, { suspectId: "s-ben" });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.result, "correct");
+    assert.deepStrictEqual(res.body.scoreBreakdown, {
+      base: 100, hints: 0, wrongAccusations: -10, extraClues: 0, timeBonus: 0,
+    });
+    assert.strictEqual(res.body.score, 90);
+    assert.strictEqual((await runRow(runId)).status, "closed");
+  });
+
+  await t.test("story runs get no time bonus however fast they are", async (st) => {
+    const api = await bonusCaseClient(st, "story-fast");
+    const runId = await newRun(api);
+    await pinAll(api, runId, "s-ben");
+    const res = await accuse(api, runId, { suspectId: "s-ben" });
+    assert.strictEqual(res.body.scoreBreakdown.timeBonus, 0);
+    assert.strictEqual(res.body.score, 100);
+    const run = await api.call("GET", `/runs/${runId}`);
+    assert.strictEqual(run.body.targetMinutes, null);
   });
 });

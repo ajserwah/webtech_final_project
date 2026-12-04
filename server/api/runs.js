@@ -6,6 +6,7 @@ const { ApiError } = require("./errors");
 const { validate } = require("./validate");
 const { requireUser } = require("./auth");
 const { requireUnlocked } = require("./cases");
+const { runTargetMinutes } = require("../engine/scoring");
 
 const MODES = ["story", "timed", "hard"];
 
@@ -32,7 +33,7 @@ function newSiteKey() {
 // run ids can't be probed.
 async function findOwnRun(runId, userId) {
   const { rows } = await db.query(
-    "SELECT id, case_id, site_key, mode, status, score FROM runs WHERE id = $1 AND user_id = $2",
+    "SELECT id, case_id, site_key, mode, status, score, score_breakdown, started_at, closed_at FROM runs WHERE id = $1 AND user_id = $2",
     [runId, userId],
   );
   if (rows.length === 0) throw noRun();
@@ -68,7 +69,8 @@ router.post("/cases/:caseId/runs", requireUser, async (req, res) => {
 
 router.get("/runs/:runId", requireUser, async (req, res) => {
   const run = await findOwnRun(req.params.runId, req.user.id);
-  const secretClues = req.app.locals.cases?.get(run.case_id)?.secret.clues ?? [];
+  const loaded = req.app.locals.cases?.get(run.case_id);
+  const secretClues = loaded?.secret.clues ?? [];
   const notebookText = new Map(secretClues.map((clue) => [clue.id, clue.notebookText]));
 
   const [clues, links, hints] = await Promise.all([
@@ -91,6 +93,12 @@ router.get("/runs/:runId", requireUser, async (req, res) => {
     links,
     hintsUsed: hints.rows[0].count,
     score: run.score,
+    // The play screen draws its clock from these. Times are the database's.
+    startedAt: run.started_at.toISOString(),
+    closedAt: run.closed_at ? run.closed_at.toISOString() : null,
+    targetMinutes: runTargetMinutes(run.mode, loaded?.public.label),
+    // Saved when the run closed; null while it is active.
+    scoreBreakdown: run.score_breakdown ?? null,
   });
 });
 

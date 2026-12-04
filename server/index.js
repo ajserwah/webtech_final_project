@@ -5,6 +5,12 @@ const path = require("path");
 const ENV_FILE = path.join(__dirname, "..", ".env");
 if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
+// tokens.js only reads TOKEN_SECRET when the first clue token is made, so in
+// production check it now: the server must never start without it.
+if (process.env.NODE_ENV === "production" && !process.env.TOKEN_SECRET) {
+  throw new Error("TOKEN_SECRET is not set. It is required in production (see .env.example).");
+}
+
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -27,6 +33,10 @@ const PORT_SITES = process.env.PORT_SITES || 3001;
 // GAME ORIGIN
 const gameApp = express();
 gameApp.locals.cases = cases;
+
+// In production the app runs behind the host's proxy (HTTPS ends there), so
+// trust its X-Forwarded-* headers. Without this, secure cookies are never sent.
+if (process.env.NODE_ENV === "production") gameApp.set("trust proxy", 1);
 
 // Suspect chat's AI, from AI_PROVIDER in .env (empty means chat is off).
 // A setting it doesn't understand stops the server, like a broken case does.

@@ -20,6 +20,18 @@ body { margin: 0; min-height: 100vh; }
 .play-header .cc-wordmark:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
 .play-header__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
+/* ---------- Case clock (timed runs) ---------- */
+/* Same pill as the clue counter. Over target it goes quiet (muted, dashed)
+   with a plain note beside it: going over isn't failing, so no red. */
+.play-clock-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.play-clock__time { font-variant-numeric: tabular-nums; }
+.play-clock--over { border-style: dashed; border-color: var(--text-muted); color: var(--text-soft); }
+.play-clock--stopped .play-clock__elapsed { color: var(--action); }
+.play-clock__note { font: var(--text-small); color: var(--text-soft); }
+.play-clock__note:empty { display: none; }
+/* Read by screen readers, not shown */
+.play-clock__hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
 /* ---------- Main grid ---------- */
 .play-main {
   display: grid;
@@ -28,6 +40,7 @@ body { margin: 0; min-height: 100vh; }
     "ama  toolkit"
     "site toolkit"
     "site notebook"
+    "board chat"
     "board accuse";
   gap: var(--space-6);
   padding: var(--space-6) var(--space-7) var(--space-8);
@@ -39,21 +52,28 @@ body { margin: 0; min-height: 100vh; }
 .play-main > [data-piece="ama"] { grid-area: ama; }
 .play-main > [data-piece="crime-board"] { grid-area: board; }
 .play-main > [data-piece="accusation-panel"] { grid-area: accuse; }
-/* Hard mode has no toolkit (the player uses real dev tools), so close up the gap */
+/* Suspect chat sits beside the crime board, just before the accusation:
+   question them, then name one */
+.play-main > [data-piece="suspect-chat"] { grid-area: chat; }
+/* Hard mode has no toolkit (the player uses real dev tools), so close up the
+   gap. Chat stays: it's questions, not dev tools. */
 .play-main--hard {
   grid-template-areas:
     "ama   notebook"
     "site  site"
+    "board chat"
     "board accuse";
 }
 
 @media (max-width: 960px) {
   .play-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "ama" "site" "toolkit" "notebook" "board" "accuse";
+    grid-template-areas: "ama" "site" "toolkit" "notebook" "chat" "board" "accuse";
     padding: var(--space-5) var(--space-4) var(--space-7);
   }
-  .play-main--hard { grid-template-areas: "ama" "site" "notebook" "board" "accuse"; }
+  .play-main--hard { grid-template-areas: "ama" "site" "notebook" "chat" "board" "accuse"; }
+  /* One column: keep the conversation short enough to see the question box */
+  .play-main .chat__log { max-height: 320px; }
   .play-header { padding: var(--space-4); }
 }
 
@@ -73,6 +93,23 @@ body { margin: 0; min-height: 100vh; }
 .cc-browser__tab:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
 .play-frame__missing { margin: 0; padding: var(--space-6); }
 @media (max-width: 960px) { .play-frame__site { height: 420px; } }
+
+/* ---------- URL reader (editable address bar, cases with the "url" tool) ----------
+   The bar sits on the case-site side of the frame (white), so the field keeps
+   cc-browser__url's look and the ring gets an ink edge to show on white. */
+.play-url__form { display: flex; align-items: center; gap: var(--space-2); }
+.play-url__label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.play-url__field { flex: 1 1 auto; min-width: 0; box-sizing: border-box; min-height: 36px; border: var(--border-hair) solid transparent; font-size: 13px; }
+.play-url__field:focus-visible { outline: 3px solid var(--action); outline-offset: 0; box-shadow: 0 0 0 6px var(--ink); }
+/* No error red in this system: a dashed outline plus the words below */
+.play-url__field[aria-invalid="true"] { border-style: dashed; border-color: var(--ink); }
+.play-url__go { flex: none; min-height: 36px; padding: 0 14px; font-size: 15px; }
+.play-url__message { margin: var(--space-2) 0 0; font: var(--text-small); color: var(--ink); }
+.play-url__message:empty { display: none; }
+@media (pointer: coarse) {
+  .play-url__field, .play-url__go { min-height: 44px; }
+  .play-url__field { font-size: 16px; } /* 16px or more: phones don't zoom in on focus */
+}
 
 /* ---------- Toolkit ---------- */
 .play-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
@@ -183,6 +220,12 @@ body { margin: 0; min-height: 100vh; }
 .play-closed__case { margin: 0; font: var(--text-title); letter-spacing: -.03em; }
 .play-closed__score { display: flex; align-items: baseline; gap: var(--space-3); }
 .play-closed__points { font: var(--text-data); font-size: 28px; }
+/* Score breakdown: plain label / value lines under the score */
+.play-closed__score-slot { display: flex; flex-direction: column; gap: var(--space-3); }
+.play-closed__breakdown { display: grid; gap: var(--space-1); min-width: 220px; margin: 0; padding: var(--space-3) 0 0; border-top: var(--border-hair) solid var(--ink-muted); font: var(--text-small); color: var(--ink-2); }
+.play-closed__line { display: flex; justify-content: space-between; gap: var(--space-6); }
+.play-closed__line dt { margin: 0; }
+.play-closed__line dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
 .play-closed__lesson { box-sizing: border-box; width: 100%; padding: var(--space-4) var(--space-5); border-radius: var(--radius-row); background: var(--sunk); color: var(--ink-2); }
 .play-closed__part + .play-closed__part { margin-top: var(--space-5); }
 .play-closed__part-title { margin: 0 0 var(--space-2); font: var(--text-body); font-weight: 700; color: var(--ink); }
@@ -199,3 +242,17 @@ body { margin: 0; min-height: 100vh; }
 @media (prefers-reduced-motion: reduce) {
   .play-line { transition: none; }
 }
+
+/* ---------- Cookie jar (toolkit/cookie-jar) ---------- */
+/* One button per cookie, so it can be selected with mouse or keyboard, like
+   a source line. Same reset as code lines: weaker than the selected state. */
+.play-toolkit .play-cookies__list { max-height: 440px; overflow: auto; margin: 0; padding: 6px; font-variant-ligatures: none; }
+:where(.play-cookie) { display: flex; flex-direction: column; gap: 2px; width: 100%; margin: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.play-cookie { min-height: 44px; padding: 8px var(--space-3); border-radius: var(--radius-small); }
+.play-cookie + .play-cookie { margin-top: 4px; }
+.play-cookie:hover:not(.play-cookie--selected) { background: var(--panel); }
+.play-cookie:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
+.play-cookie__pair { overflow-wrap: anywhere; }
+.play-cookie__meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-muted); }
+.play-cookie--selected { background: var(--action); color: var(--ink); }
+.play-cookie--selected .cc-code__tag, .play-cookie--selected .play-cookie__meta { color: var(--ink); }
