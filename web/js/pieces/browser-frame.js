@@ -1,9 +1,12 @@
 // The fake browser holding the case site: one tab per page, the address bar,
 // and the real page from the sites origin in an iframe. Everything inside the
-// iframe is the case's own website and never uses the game's styles.
+// iframe is the case's own website and never uses the game's styles. The
+// frame is connected to the reporter channel (lib/reporter.js) so the
+// Toolkit can ask the live page what it holds.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit } from "/js/lib/events.js";
+import { connect, pageChanging } from "/js/lib/reporter.js";
 
 export function mount(root, { run, caseData }) {
   const pages = caseData.pages ?? [];
@@ -23,6 +26,14 @@ export function mount(root, { run, caseData }) {
       })
     : el("p", { class: "play-frame__missing" }, "This case's website isn't available yet.");
 
+  if (siteBase && current) {
+    try {
+      connect(frame, new URL(siteBase).origin);
+    } catch {
+      // A malformed siteBase: the frame still loads nothing useful, so leave it unconnected
+    }
+  }
+
   clear(root).append(
     el("section", { class: "cc-browser", "aria-label": "Case website" },
       tabs.length ? el("div", { class: "cc-browser__tabs", role: "toolbar", "aria-label": "Pages" }, tabs) : null,
@@ -38,6 +49,7 @@ export function mount(root, { run, caseData }) {
       else tabs[i].removeAttribute("aria-current");
     });
     address.textContent = addressFor(page);
+    if (siteBase) pageChanging();
     if (siteBase) frame.src = new URL(page.path.replace(/^\//, ""), `${siteBase.replace(/\/$/, "")}/`).href;
     // Still announced without a site, so the toolkit can show the page source
     emit("pageOpened", { pageId: page.id });

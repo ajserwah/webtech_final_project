@@ -96,6 +96,31 @@ body { margin: 0; min-height: 100vh; }
 .play-line:hover:not(.cc-code__line--clue) { background: var(--panel); }
 .play-line:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
 
+/* ---------- Element inspector ---------- */
+.play-inspector__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.play-inspector__refresh { min-height: 44px; }
+.play-inspector__note { margin: 0 0 var(--space-3); font: var(--text-small); color: var(--text-soft); }
+.play-toolkit .play-inspector__tree { max-height: 440px; overflow: auto; margin: 0; padding: 10px var(--space-3); list-style: none; font-variant-ligatures: none; }
+.play-node__children { margin: 0; padding: 0 0 0 18px; list-style: none; }
+.play-node__children[hidden] { display: none; }
+.play-node__row { display: flex; align-items: flex-start; gap: 4px; }
+.play-node__spacer { flex: none; width: 28px; }
+/* Same reset as code lines: weaker than the selected state below */
+:where(.play-node, .play-node__toggle) { margin: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.play-node__toggle { flex: none; width: 28px; min-height: 28px; border-radius: var(--radius-small); color: var(--text-muted); }
+.play-node { flex: 1 1 auto; min-width: 0; min-height: 28px; padding: 2px 8px; border-radius: var(--radius-small); overflow-wrap: anywhere; }
+.play-node:hover:not(.play-node--selected), .play-node__toggle:hover { background: var(--panel); }
+.play-node:focus-visible, .play-node__toggle:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
+/* Hidden parts: muted, and labelled "hidden" so colour never carries it alone */
+.play-node--hidden { color: var(--text-muted); }
+.play-node__hidden { margin-left: 8px; vertical-align: 1px; }
+.play-node--selected { background: var(--action); color: var(--ink); }
+.play-node--selected .cc-code__tag { color: var(--ink); }
+@media (pointer: coarse) {
+  .play-node, .play-node__toggle { min-height: 44px; }
+  .play-node__toggle, .play-node__spacer { width: 44px; }
+}
+
 /* components.css indents two levels; real pages nest deeper */
 .cc-code__text[data-indent="3"] { padding-left: 48px; }
 .cc-code__text[data-indent="4"] { padding-left: 64px; }
