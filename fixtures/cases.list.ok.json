@@ -1,6 +1,7 @@
 {
   "cases": [
     {"id": "case-1", "number": 1, "concept": "html", "theme": "night", "locked": false, "closed": false, "title": "The Leaked Secret"},
-    {"id": "case-2", "number": 2, "concept": "urls", "theme": "dusk", "locked": true, "closed": false, "title": null}
+    {"id": "case-2", "number": 2, "concept": "urls", "theme": "dusk", "locked": true, "closed": false, "title": null},
+    {"id": "case-3", "number": 3, "concept": "cookies", "theme": "midnight", "locked": true, "closed": false, "title": null}
   ]
 }
