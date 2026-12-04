@@ -14,7 +14,7 @@ const SKIP_DB = TEST_DB ? false : "set TEST_DATABASE_URL to run database tests";
 if (!process.env.TOKEN_SECRET) process.env.TOKEN_SECRET = "sites-test-secret";
 
 const sites = require("./index");
-const { renderPage } = require("./render");
+const { renderPage, renderCookies } = require("./render");
 
 const cases = loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true });
 
@@ -133,6 +133,19 @@ test("case pages by site key", { skip: SKIP_DB }, async (t) => {
       const pageId = page.startsWith("/post") ? "post" : "home";
       assert.strictEqual(await res.text(), renderPage(stub, pageId, { runId, siteKey }), page);
     }
+  });
+
+  await t.test("a page's cookies are set for this run's site only", async () => {
+    const res = await fetch(base + `/r/${siteKey}/session?id=1`);
+    assert.strictEqual(res.status, 200);
+    const [session, entry] = res.headers.getSetCookie();
+    const [want1, want2] = renderCookies(stub, "session-1", { runId, siteKey });
+    // The story's expiry is already past, so the browser gets a session cookie.
+    assert.strictEqual(session, `ch_session=${want1.value}; Path=/r/${siteKey}/; SameSite=Lax`);
+    // A future expiry is sent as is. Neither is HttpOnly: the page may read them.
+    assert.strictEqual(entry, `ch_entry=${want2.value}; Path=/r/${siteKey}/door; Expires=Thu, 31 Dec 2099 23:59:59 GMT; SameSite=Lax`);
+    // Pages that set no cookies send none.
+    assert.deepStrictEqual((await fetch(base + `/r/${siteKey}/`)).headers.getSetCookie(), []);
   });
 
   await t.test("a query page without a plain fallback is 404", async () => {

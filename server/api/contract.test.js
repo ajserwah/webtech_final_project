@@ -261,6 +261,24 @@ const CONTRACTS = [
     produce: async (h) => h.player.call("GET", `/runs/${await h.newRun()}/source?path=%2Fno-such-page`),
   },
 
+  // --- Cookie jar ---
+  {
+    fixture: "cookies.byPath.ok",
+    status: 200,
+    // The stub's unlisted session page, which sets two cookies. A cookie
+    // with no expiry has expires: null.
+    allow: { nullable: { "cookies[].expires": "string" } },
+    produce: async (h) => h.player.call(
+      "GET",
+      `/runs/${await h.newRun()}/cookies?path=${encodeURIComponent("/session?id=1")}`,
+    ),
+  },
+  {
+    fixture: "cookies.byPath.noPage",
+    status: 404,
+    produce: async (h) => h.player.call("GET", `/runs/${await h.newRun()}/cookies?path=%2Fno-such-page`),
+  },
+
   // --- Accusation ---
   {
     fixture: "accusation.make.ok",

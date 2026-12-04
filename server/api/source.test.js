@@ -5,7 +5,7 @@ const { SKIP_DB, startApp, loadTestCases, client, fixture, shape, uniqueEmail } 
 
 // tokens.js reads TOKEN_SECRET on first use.
 if (!process.env.TOKEN_SECRET) process.env.TOKEN_SECRET = "test-token-secret";
-const { renderPage } = require("../sites/render");
+const { renderPage, renderCookies } = require("../sites/render");
 
 // --- No database needed ---
 
@@ -239,5 +239,37 @@ test("source tab", { skip: SKIP_DB }, async (t) => {
     const res = await client(base).call("GET", `/runs/${run.runId}/source?path=%2F`);
     assert.strictEqual(res.status, 401);
     assert.strictEqual(res.body.error.code, "signedOut");
+  });
+  // --- Cookie jar ---
+
+  function byCookies(api, runId, pagePath) {
+    return api.call("GET", `/runs/${runId}/cookies?path=${encodeURIComponent(pagePath)}`);
+  }
+
+  await t.test("cookies: the page's cookies with the story's expiry, as the case site sets them", async () => {
+    const run = await newRun(owner);
+    const res = await byCookies(owner, run.runId, "/session?id=1");
+    assert.strictEqual(res.status, 200);
+    assert.deepStrictEqual(shape(res.body), shape(fixture("cookies.byPath.ok")));
+    const cookies = renderCookies(cases.get("_test"), "session-1", run);
+    assert.deepStrictEqual(res.body, { pageId: "session-1", path: "/session?id=1", cookies });
+    const served = await fetch(`${base}/r/${run.siteKey}/session?id=1`);
+    assert.ok(served.headers.getSetCookie()[0].startsWith(`ch_session=${cookies[0].value};`));
+  });
+
+  await t.test("cookies: a page that sets none gives an empty list", async () => {
+    const run = await newRun(owner);
+    const res = await byCookies(owner, run.runId, "/post/482?ref=x");
+    assert.strictEqual(res.status, 200);
+    assert.deepStrictEqual(res.body, { pageId: "post", path: "/post/482", cookies: [] });
+  });
+
+  await t.test("cookies: no such page is 404 noPage, a bad path 400", async () => {
+    const run = await newRun(owner);
+    const missing = await byCookies(owner, run.runId, "/nope");
+    assert.strictEqual(missing.status, 404);
+    assert.deepStrictEqual(missing.body, fixture("cookies.byPath.noPage"));
+    assert.strictEqual((await owner.call("GET", `/runs/${run.runId}/cookies`)).status, 400);
+    assert.strictEqual((await byCookies(other, run.runId, "/session?id=1")).status, 404);
   });
 });

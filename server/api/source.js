@@ -1,17 +1,20 @@
-// Source tab: the HTML of one case page exactly as this run's case site sends it.
+// Source tab and Cookie jar: what this run's case site sends for a page.
 //
-//   GET /runs/:runId/source/:pageId      a listed page by id (unlisted ids are
+//   GET /runs/:runId/source/:pageId      a listed page's HTML by id (unlisted ids are
 //                                        not found here: the id would give them away)
-//   GET /runs/:runId/source?path=<path>  any page by the address the player is on,
-//                                        query string included, matched like the
+//   GET /runs/:runId/source?path=<path>  any page's HTML by the address the player is
+//                                        on, query string included, matched like the
 //                                        case site does (findPage). Knowing the
 //                                        address is the same as having found the page.
+//   GET /runs/:runId/cookies?path=<path> the cookies that page sets, matched the same
+//                                        way, with the story's expiry (a browser never
+//                                        tells a page a cookie's expiry).
 const express = require("express");
 const { ApiError } = require("./errors");
 const { requireUser } = require("./auth");
 const { findOwnRun } = require("./runs");
 const { findPage } = require("../engine/cases");
-const { renderPage } = require("../sites/render");
+const { renderPage, renderCookies } = require("../sites/render");
 
 const router = express.Router();
 
@@ -44,13 +47,9 @@ router.get("/runs/:runId/source/:pageId", requireUser, async (req, res) => {
 
 // path is what the case site was asked for, minus "/r/<siteKey>": a pathname
 // starting with "/", optionally "?query". A "#fragment" is ignored, as a
-// browser never sends one. The response's path is the matched page's own path,
-// so a fallback ("/line?time=09:00" -> "/line") shows which page it was.
-router.get("/runs/:runId/source", requireUser, async (req, res) => {
-  res.set("Cache-Control", "no-store");
-  const { run, caseEntry } = await ownCase(req);
-
-  const asked = req.query.path;
+// browser never sends one. Responses give the matched page's own path, so a
+// fallback ("/line?time=09:00" -> "/line") shows which page it was.
+function pageAtAddress(caseEntry, asked) {
   if (typeof asked !== "string" || !asked.startsWith("/")) {
     throw new ApiError(400, "badBody", 'path must be a page address starting with "/".');
   }
@@ -66,7 +65,22 @@ router.get("/runs/:runId/source", requireUser, async (req, res) => {
 
   const page = findPage(caseEntry, pathname, search);
   if (!page) throw noPage();
-  sendPage(res, caseEntry, page, run);
+  return page;
+}
+
+router.get("/runs/:runId/source", requireUser, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { run, caseEntry } = await ownCase(req);
+  sendPage(res, caseEntry, pageAtAddress(caseEntry, req.query.path), run);
+});
+
+// A page that sets no cookies gives an empty list.
+router.get("/runs/:runId/cookies", requireUser, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { run, caseEntry } = await ownCase(req);
+  const page = pageAtAddress(caseEntry, req.query.path);
+  const cookies = renderCookies(caseEntry, page.id, { runId: run.id, siteKey: run.site_key });
+  res.json({ pageId: page.id, path: page.path, cookies });
 });
 
 module.exports = router;

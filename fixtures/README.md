@@ -35,6 +35,8 @@ Any call can return these, so they don't get a file per endpoint. Same
 - `source.get.noPage`: 404.
 - `source.byPath.ok`: 200, same shape as `source.get.ok`. `source.byPath.noPage`: 404.
   `source.byPath.*` is `GET /runs/:runId/source?path=<address>`, see below.
+- `cookies.byPath.ok`: 200. `cookies.byPath.noPage`: 404. `cookies.byPath.*` is
+  `GET /runs/:runId/cookies?path=<address>`, see "Cookie jar" below.
 - `accusation.make.wrong`: `line` may now differ per wrong suspect (the case
   decides); the shape is unchanged.
 - `accusation.make.noSuspect`: 422.
@@ -91,6 +93,27 @@ by address), so the source tab has to ask by address for those.
   params in another order).
 - 404 `noPage` (`source.byPath.noPage`) when no page matches.
 - 400 `badBody` when `path` is missing or doesn't start with `/`.
+
+## Cookie jar (contract change, needs frontend review)
+
+`GET /runs/:runId/cookies?path=<address>` is new, for the Toolkit's Cookie jar
+(Case 3). `path` works exactly like the source tab's by-address call above.
+The example is Case 3's 9:40 PM door session.
+
+- 200: `{ pageId, path, cookies }`. Each cookie is `{ name, value, expires, path }`:
+  - `expires` is when the cookie runs out in the story, like
+    `"2026-11-27T22:40:00Z"`, or `null` if it has none. Show it as a clock time
+    in story mode, or as it is in hard mode.
+  - `path` is the cookie's path on the case site, `"/"` for the whole site.
+  - A page that sets no cookies gives `cookies: []`.
+- 404 `noPage` (`cookies.byPath.noPage`) when no page matches.
+- 400 `badBody` when `path` is missing or doesn't start with `/`.
+
+The case site also sets the same cookies for real when it serves the page, so
+they show up in the browser's own dev tools and `document.cookie`. A browser
+never tells a page when a cookie expires, which is why the jar asks the API.
+In `api.js`: `getCookies(runId, address)`; `getSourceByPath(runId, address)`
+is there too now.
 
 ## Badges on `me.get.ok` (contract change, needs frontend review)
 

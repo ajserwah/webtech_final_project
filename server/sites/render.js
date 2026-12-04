@@ -10,10 +10,14 @@
 //   {{token:C1}}  -> token(runId, "C1")
 //   {{decoy}}     -> decoy(runId, n), where n counts decoys across the whole
 //                    case: pages in allPages order (listed pages in case.json
-//                    order, then unlisted pages in secret.json order), then
-//                    position in the page. So the same run always gets the
-//                    same decoys on a page. Entries without allPages (hand-built
+//                    order, then unlisted pages in secret.json order), and within
+//                    a page its HTML first, then the values of the cookies it sets
+//                    (secret.json "cookies"), in order. So the same run always gets
+//                    the same decoys on a page. Entries without allPages (hand-built
 //                    in tests) count over public.pages.
+//
+// renderCookies fills the slots in the cookies a page sets, the same way, for
+// the case site's Set-Cookie headers and the Cookie jar's API.
 //
 // The page is chosen by id. Which page a request path shows (query strings,
 // fallbacks) is findPage's job in server/engine/cases.js, not this file's.
@@ -44,12 +48,22 @@ function countDecoys(html) {
   return count;
 }
 
+function pageCookies(caseEntry, pageId) {
+  return caseEntry.secret?.cookies?.[pageId] ?? [];
+}
+
+// Decoys in a page's HTML and in the cookies it sets.
+function pageDecoys(caseEntry, pageId) {
+  return countDecoys(caseEntry.pages.get(pageId))
+    + pageCookies(caseEntry, pageId).reduce((sum, cookie) => sum + countDecoys(cookie.value), 0);
+}
+
 // Number of decoys on the pages before pageId (allPages order).
 function decoyOffset(caseEntry, pageId) {
   let offset = 0;
   for (const page of caseEntry.allPages ?? caseEntry.public.pages) {
     if (page.id === pageId) return offset;
-    offset += countDecoys(caseEntry.pages.get(page.id));
+    offset += pageDecoys(caseEntry, page.id);
   }
   throw new Error(`case "${caseEntry.public.id}" has no page "${pageId}"`);
 }
@@ -95,4 +109,18 @@ function renderPage(caseEntry, pageId, { runId, siteKey }, tokens = defaultToken
   return injectReporter(rewriteLinks(fillSlots(html, runId, offset, tokens), siteKey));
 }
 
-module.exports = { renderPage, REPORTER_TAG };
+// The cookies the page sets for this run, slots filled:
+// [ { name, value, expires (string or null), path } ], path "/" when not given.
+// Pure, like renderPage.
+function renderCookies(caseEntry, pageId, { runId }, tokens = defaultTokens) {
+  const html = caseEntry.pages.get(pageId);
+  if (html === undefined) throw new Error(`case "${caseEntry.public.id}" has no page "${pageId}"`);
+  let offset = decoyOffset(caseEntry, pageId) + countDecoys(html);
+  return pageCookies(caseEntry, pageId).map((cookie) => {
+    const value = fillSlots(cookie.value, runId, offset, tokens);
+    offset += countDecoys(cookie.value);
+    return { name: cookie.name, value, expires: cookie.expires ?? null, path: cookie.path ?? "/" };
+  });
+}
+
+module.exports = { renderPage, renderCookies, REPORTER_TAG };

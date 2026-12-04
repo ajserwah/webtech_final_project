@@ -1,0 +1,8 @@
+{
+  "pageId": "session-4",
+  "path": "/session?id=4",
+  "cookies": [
+    { "name": "ch_session", "value": "papa.D-6120.f3b9e0", "expires": "2026-11-27T22:40:00Z", "path": "/" },
+    { "name": "ch_entry", "value": "7KQ4M9XT", "expires": null, "path": "/" }
+  ]
+}
