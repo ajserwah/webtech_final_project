@@ -67,7 +67,11 @@ export function mount(root, { run, caseData }) {
     ),
   );
 
-  eyebrow.textContent = `${available.size} of ${TOOLS.length} tools`;
+  // Only Toolkit tools count: the URL reader ("url") lives in the address bar
+  const unlocked = TOOLS.filter((t) => available.has(t.id)).length;
+  eyebrow.textContent = available.has("url")
+    ? `${unlocked} of ${TOOLS.length} tools · address bar editable`
+    : `${unlocked} of ${TOOLS.length} tools`;
 
   on("pageOpened", (detail) => {
     pageId = detail.pageId ?? null;
