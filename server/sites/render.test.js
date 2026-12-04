@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const path = require("path");
 const { loadCases } = require("../engine/cases");
 const { createTokens, ALPHABET, TOKEN_LENGTH } = require("../engine/tokens");
-const { renderPage, renderCookies, REPORTER_TAG } = require("./render");
+const { renderPage, renderCookies, reporterTag } = require("./render");
 
 const tokens = createTokens("render-test-secret");
 const stub = loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true }).get("_test");
@@ -91,9 +91,13 @@ test("no slots are left", () => {
 test("reporter script is injected once, before </head>", () => {
   for (const pageId of ["home", "post"]) {
     const html = render(pageId);
-    assert.strictEqual(html.split(REPORTER_TAG).length - 1, 1, pageId);
-    assert.ok(html.includes(REPORTER_TAG + "</head>"), pageId);
+    assert.strictEqual(html.split("/reporter.js").length - 1, 1, pageId);
+    assert.ok(html.includes(`<script src="/reporter.js" data-page="${pageId}" defer></script></head>`), pageId);
   }
+});
+
+test("the reporter tag's page id is escaped", () => {
+  assert.strictEqual(reporterTag('a"b<c>&d'), '<script src="/reporter.js" data-page="a&quot;b&lt;c&gt;&amp;d" defer></script>');
 });
 
 test("reporter goes at the top of body when there is no head", () => {
@@ -102,7 +106,7 @@ test("reporter goes at the top of body when there is no head", () => {
     pages: new Map([["p", "<html><body class=\"a\"><p>{{decoy}}</p></body></html>"]]),
   };
   const html = renderPage(entry, "p", { runId: "r_one", siteKey: KEY }, tokens);
-  assert.ok(html.startsWith(`<html><body class="a">${REPORTER_TAG}<p>`));
+  assert.ok(html.startsWith(`<html><body class="a">${reporterTag("p")}<p>`));
 });
 
 test("unknown page throws", () => {
@@ -139,7 +143,7 @@ test("root-relative links point inside the run's site", () => {
     assert.ok(html.includes(want), want);
   }
   // The reporter tag is added after rewriting, so it keeps its own path.
-  assert.ok(html.includes(REPORTER_TAG));
+  assert.ok(html.includes(reporterTag("p")));
 });
 
 test("stub home page link is rewritten", () => {
