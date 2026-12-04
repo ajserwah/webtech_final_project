@@ -15,6 +15,7 @@ function testProvider() {
       if (this.mode === "fail") throw new Error("provider down");
       if (this.mode === "hang") return new Promise(() => {});
       if (this.mode === "empty") return "   ";
+      if (this.mode === "markup") return '<invoke name="x"></invoke> Sorry, here is my reply: I was home.';
       return `Answer ${this.calls.length}.`;
     },
   };
@@ -168,11 +169,11 @@ test("suspect chat", { skip: SKIP_DB }, async (t) => {
     assert.strictEqual(rows[0].n, MESSAGE_CAP);
   });
 
-  await t.test("when the AI fails, times out or says nothing: 503, and nothing is counted", async () => {
+  await t.test("when the AI fails, times out, says nothing or leaks markup: 503, and nothing is counted", async () => {
     const api = await signedInClient("unavailable");
     const runId = await newRun(api);
 
-    for (const mode of ["fail", "hang", "empty"]) {
+    for (const mode of ["fail", "hang", "empty", "markup"]) {
       provider.mode = mode;
       const res = await ask(api, runId, `Try while ${mode}`);
       assert.strictEqual(res.status, 503, mode);

@@ -84,6 +84,14 @@ test("replies: trimmed, unwrapped from quotes, and kept short", () => {
   assert.strictEqual(cleanReply(""), "");
   assert.strictEqual(cleanReply(null), "");
 
+  // Leaked markup throws the whole reply away; ordinary text with < stays.
+  const leaked = '<invoke name="x">\n</invoke>\n```\n\nSorry, that came out garbled. Here is my reply as Selina:\n\nI deleted that app ages ago.';
+  assert.strictEqual(cleanReply(leaked), "");
+  assert.strictEqual(cleanReply("Fine. </thinking> I was home."), "");
+  assert.strictEqual(cleanReply("```I was home```"), "");
+  assert.strictEqual(cleanReply("Caitlin <3 that place, ask her."), "Caitlin <3 that place, ask her.");
+  assert.strictEqual(cleanReply("Less than 5 < 10 minutes, I swear."), "Less than 5 < 10 minutes, I swear.");
+
   const long = "This is one sentence that goes on. ".repeat(40);
   const cut = cleanReply(long);
   assert.ok(cut.length <= REPLY_LIMIT);
