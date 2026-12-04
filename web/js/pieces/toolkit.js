@@ -181,10 +181,12 @@ export function mount(root, { run, caseData }) {
 
 // A clue's proof is an 8-character token disguised in the line (a ref=, an
 // entry ID). Decoys look the same; only the server can tell them apart.
-// Takes the first letters-and-digits run of exactly 8 that mixes both.
+// Tokens use only 2-9 and capital letters without I, L and O (the server's
+// alphabet), so lowercase runs like "22height" in a data: URL never count.
+// Prefers a run with a digit in it; a token can be all letters, though.
 function findToken(text) {
-  const candidates = text.match(/(?<![A-Za-z0-9])[A-Za-z0-9]{8}(?![A-Za-z0-9])/g) ?? [];
-  return candidates.find((word) => /[A-Za-z]/.test(word) && /[0-9]/.test(word)) ?? null;
+  const candidates = text.match(/(?<![A-Za-z0-9])[2-9A-HJKMNP-Z]{8}(?![A-Za-z0-9])/g) ?? [];
+  return candidates.find((word) => /[0-9]/.test(word)) ?? candidates[0] ?? null;
 }
 
 // Tag names in code-tag colour; comments and text stay plain.

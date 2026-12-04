@@ -43,6 +43,7 @@ test("start and resume a run", { skip: SKIP_DB }, async (t) => {
   });
 
   let runId;
+  let siteBase;
 
   await t.test("create defaults to story and matches the fixture", async () => {
     process.env.SITES_ORIGIN = "http://sites.example";
@@ -54,6 +55,7 @@ test("start and resume a run", { skip: SKIP_DB }, async (t) => {
     assert.ok(match, res.body.siteBase);
     assert.ok(match[1].length >= 16);
     runId = res.body.runId;
+    siteBase = res.body.siteBase;
 
     const { rows } = await db.query("SELECT mode, site_key FROM runs WHERE id = $1", [runId]);
     assert.strictEqual(rows[0].mode, "story");
@@ -86,11 +88,13 @@ test("start and resume a run", { skip: SKIP_DB }, async (t) => {
   });
 
   await t.test("a new run is empty and matches the fixture keys", async () => {
+    process.env.SITES_ORIGIN = "http://sites.example";
     const res = await owner.call("GET", "/runs/" + runId);
     assert.strictEqual(res.status, 200);
     assert.deepStrictEqual(res.body, {
       runId,
       caseId: "_test",
+      siteBase,
       mode: "story",
       status: "active",
       clues: [],

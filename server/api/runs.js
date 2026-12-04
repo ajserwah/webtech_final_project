@@ -80,6 +80,7 @@ router.get("/runs/:runId", requireUser, async (req, res) => {
   res.json({
     runId: run.id,
     caseId: run.case_id,
+    siteBase: `${sitesOrigin()}/r/${run.site_key}`,
     mode: run.mode,
     status: run.status,
     clues: clues.rows.map((row) => ({
