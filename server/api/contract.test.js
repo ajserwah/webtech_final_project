@@ -135,11 +135,15 @@ const CONTRACTS = [
   {
     fixture: "runs.get.ok",
     status: 200,
-    // score is null until the run is closed, then a number.
-    allow: { nullable: { score: "number" } },
+    // score, closedAt and scoreBreakdown are null until the run is closed.
+    // targetMinutes is null unless the run is timed.
+    allow: {
+      nullable: { score: "number", closedAt: "string", scoreBreakdown: "object", targetMinutes: "number" },
+    },
     produce: async (h) => {
-      // A clue, a link and a hint, so every array has an item to compare.
-      const runId = await h.newRun();
+      // A timed run with a clue, a link and a hint, so every array has an
+      // item to compare and targetMinutes is a number.
+      const runId = await h.newRun(h.player, "timed");
       await h.saveClue(runId, "C1");
       await h.link(runId, "C1", "s-ben");
       await h.player.call("POST", `/runs/${runId}/hints`);
@@ -443,8 +447,8 @@ test("real responses match their fixtures", { skip: SKIP_DB }, async (t) => {
       created.push(email);
       return api.call("POST", "/auth/register", { displayName: label, email, password: PASSWORD });
     },
-    async newRun(api = h.player) {
-      const res = await api.call("POST", "/cases/_test/runs", { mode: "story" });
+    async newRun(api = h.player, mode = "story") {
+      const res = await api.call("POST", "/cases/_test/runs", { mode });
       assert.strictEqual(res.status, 201, "starting a run");
       return res.body.runId;
     },

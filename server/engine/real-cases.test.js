@@ -223,7 +223,9 @@ test("case 2 plays through: find every clue by its address, then close the case"
   assert.strictEqual(done.body.result, "correct");
   assert.match(done.body.line, /^Case closed\. Kofi/);
   assert.strictEqual(done.body.lessonCard.parts.length, 2);
-  assert.strictEqual(done.body.score, 80); // placeholder scoring: two wrong accusations
+  // Two wrong accusations (-20), C3 and C4 found but not required (+10).
+  assert.deepStrictEqual(done.body.scoreBreakdown, { base: 100, hints: 0, wrongAccusations: -20, extraClues: 10, timeBonus: 0 });
+  assert.strictEqual(done.body.score, 90);
 });
 
 test("case 3 plays through: read the cookies, spot the forgery, close the case", { skip: SKIP_DB }, async (t) => {
@@ -274,5 +276,7 @@ test("case 3 plays through: read the cookies, spot the forgery, close the case",
   const done = await run.accuse("nyaw");
   assert.strictEqual(done.body.result, "correct");
   assert.match(done.body.line, /^Case closed\. Nana Yaw/);
-  assert.strictEqual(done.body.score, 90); // placeholder scoring: one wrong accusation
+  // One wrong accusation (-10), C1, C2, C3 and C6 found but not required (+20).
+  assert.deepStrictEqual(done.body.scoreBreakdown, { base: 100, hints: 0, wrongAccusations: -10, extraClues: 20, timeBonus: 0 });
+  assert.strictEqual(done.body.score, 110);
 });
