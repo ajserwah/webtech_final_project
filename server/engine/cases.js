@@ -19,6 +19,13 @@
 //                never appear in case.json or the case-file API: the player has to find
 //                them (a link, a form, an address in a clue). Same rules as listed pages;
 //                ids, paths and files must be unique across both lists.
+//                personas (optional) are what each suspect knows when the player chats
+//                with them: { "<suspect id>": { hiding, slipTrigger, slip } }, all three
+//                non-empty strings. hiding is what they keep back, slipTrigger is the kind
+//                of question that makes them slip, slip is what they let out. A suspect
+//                with no persona can't be chatted with; a case with no personas has no
+//                chat. Keys must be suspect ids. Only the server reads them, and each
+//                suspect's chat prompt gets its own persona only.
 //   site/        the case site's HTML pages
 //
 // Page path -> file mapping (relative to site/), when the page gives no "file":
@@ -60,8 +67,10 @@ const LOCATIONS = [
 ];
 
 const SECRET_KEYS = [
-  "culprit", "requiredClues", "clues", "accusation", "lessonCard", "unlistedPages",
+  "culprit", "requiredClues", "clues", "accusation", "lessonCard", "unlistedPages", "personas",
 ];
+
+const PERSONA_FIELDS = ["hiding", "slipTrigger", "slip"];
 
 // What a page's "file" may look like (see the header comment).
 const FILE_PATTERN = /^[A-Za-z0-9_\-/.]+\.html$/;
@@ -371,6 +380,20 @@ function checkSecret(secret, pub, allPages, fail) {
 
   if (pub.clueCount !== secret.clues.length) {
     fail(`clueCount is ${pub.clueCount} but secret.json has ${secret.clues.length} clues`);
+  }
+
+  if (secret.personas !== undefined) checkPersonas(secret.personas, suspectIds, fail);
+}
+
+// personas: optional, one entry per suspect who can be chatted with (see the header comment).
+function checkPersonas(personas, suspectIds, fail) {
+  if (!isObject(personas)) fail('secret.json "personas" must be an object');
+  for (const [id, persona] of Object.entries(personas)) {
+    if (!suspectIds.includes(id)) fail(`secret.json personas has a persona for unknown suspect "${id}"`);
+    if (!isObject(persona)) fail(`secret.json personas "${id}" must be an object`);
+    for (const key of PERSONA_FIELDS) {
+      requireText(persona, key, `secret.json personas "${id}"`, fail);
+    }
   }
 }
 
