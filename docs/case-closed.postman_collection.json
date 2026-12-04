@@ -1,0 +1,1859 @@
+{
+	"info": {
+		"name": "Case Closed API",
+		"description": "Every game call is JSON under `/api` on the game origin. Matches the backend on `main`.\n\n**Setup**\n1. Start the server locally (`npm start`). Cases 1, 2 and 3 load from `cases/`; Case 1 is open, the others unlock in order.\n2. Run **Accounts → Register** (or **Log in**). Postman keeps the `cc.sid` session cookie for localhost automatically, so every later call is signed in.\n3. Run **Runs → Start a run**. Its test script saves `runId` and `siteBase` into the collection variables used by everything else.\n\n**Variables:** `baseUrl` (default `http://localhost:3000/api`), `caseId`, `runId`, `siteBase`, `pageId`, `clueId`, `suspectId`, `token`, `address`. Edit them on the collection's Variables tab.\n\n**Errors** always look like `{ \"error\": { \"code\", \"message\" } }`. Branch on `code`, show `message` as is.\n\n| Code | Status | When |\n| --- | --- | --- |\n| `badBody` | 400 | a field missing, empty, the wrong type, or not allowed (extra fields are rejected) |\n| `badJson` | 400 | the body is not valid JSON |\n| `signedOut` | 401 | no valid session on a signed-in route |\n| `noRun` | 404 | the run doesn't exist or isn't this player's |\n| `notFound` | 404 | no such API route |\n| `runClosed` | 409 | the run is solved: clues, links, hints and accusation refuse changes |\n| `tooLarge` | 413 | the body is too large |\n| `server` | 500 | something broke on the server |\n\nEndpoint-specific errors are listed on each request, and every request has saved example responses taken from `fixtures/` (the same files `?fake` mode uses).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000/api"
+		},
+		{
+			"key": "caseId",
+			"value": "case-1"
+		},
+		{
+			"key": "runId",
+			"value": ""
+		},
+		{
+			"key": "siteBase",
+			"value": ""
+		},
+		{
+			"key": "pageId",
+			"value": "post-482"
+		},
+		{
+			"key": "clueId",
+			"value": "C1"
+		},
+		{
+			"key": "suspectId",
+			"value": "selina"
+		},
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "address",
+			"value": "%2Fpost%2F482"
+		}
+	],
+	"item": [
+		{
+			"name": "Accounts",
+			"description": "Register and log in both sign the player in (set the `cc.sid` cookie: httpOnly, SameSite=Lax, 7 days) and return the same `player` object.",
+			"item": [
+				{
+					"name": "Register",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"displayName\": \"Kofi Mensah\",\n  \"email\": \"kofi.mensah@example.com\",\n  \"password\": \"correct-horse\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"description": "Creates an account and signs in. No session needed.\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `displayName` | string | 1 to 40 characters after trimming |\n| `email` | string | valid email, up to 254 characters; stored trimmed and lowercased |\n| `password` | string | at least 8 characters, at most 72 bytes |\n\nReturns **201** `{ player: { id, displayName, email } }`. Errors: **409** `emailTaken`, **400** `badBody`."
+					},
+					"response": [
+						{
+							"name": "201 Created",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/register",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"register"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"displayName\": \"Kofi Mensah\",\n  \"email\": \"kofi.mensah@example.com\",\n  \"password\": \"correct-horse\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Creates an account and signs in. No session needed.\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `displayName` | string | 1 to 40 characters after trimming |\n| `email` | string | valid email, up to 254 characters; stored trimmed and lowercased |\n| `password` | string | at least 8 characters, at most 72 bytes |\n\nReturns **201** `{ player: { id, displayName, email } }`. Errors: **409** `emailTaken`, **400** `badBody`."
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"player\": {\n    \"id\": 42,\n    \"displayName\": \"Kofi Mensah\",\n    \"email\": \"kofi.mensah@example.com\"\n  }\n}"
+						},
+						{
+							"name": "409 emailTaken",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/register",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"register"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"displayName\": \"Kofi Mensah\",\n  \"email\": \"kofi.mensah@example.com\",\n  \"password\": \"correct-horse\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Creates an account and signs in. No session needed.\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `displayName` | string | 1 to 40 characters after trimming |\n| `email` | string | valid email, up to 254 characters; stored trimmed and lowercased |\n| `password` | string | at least 8 characters, at most 72 bytes |\n\nReturns **201** `{ player: { id, displayName, email } }`. Errors: **409** `emailTaken`, **400** `badBody`."
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"emailTaken\",\n    \"message\": \"An account with that email already exists. Try logging in.\"\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Log in",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"kofi.mensah@example.com\",\n  \"password\": \"correct-horse\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `email` | string | matched case-insensitively |\n| `password` | string | |\n\nReturns **200** `{ player: { id, displayName, email } }`. Errors: **401** `badLogin` (same answer for an unknown email and a wrong password)."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/login",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"login"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"kofi.mensah@example.com\",\n  \"password\": \"correct-horse\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `email` | string | matched case-insensitively |\n| `password` | string | |\n\nReturns **200** `{ player: { id, displayName, email } }`. Errors: **401** `badLogin` (same answer for an unknown email and a wrong password)."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"player\": {\n    \"id\": 42,\n    \"displayName\": \"Kofi Mensah\",\n    \"email\": \"kofi.mensah@example.com\"\n  }\n}"
+						},
+						{
+							"name": "401 badLogin",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/login",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"login"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"email\": \"kofi.mensah@example.com\",\n  \"password\": \"correct-horse\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `email` | string | matched case-insensitively |\n| `password` | string | |\n\nReturns **200** `{ player: { id, displayName, email } }`. Errors: **401** `badLogin` (same answer for an unknown email and a wrong password)."
+							},
+							"status": "Unauthorized",
+							"code": 401,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"badLogin\",\n    \"message\": \"That email and password don't match an account.\"\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Log out",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/logout",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"description": "No fields (send `{}` or no body). Ends the session and clears the cookie. Always **200** `{ ok: true }`, even when nobody is signed in."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/auth/logout",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"auth",
+										"logout"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "No fields (send `{}` or no body). Ends the session and clears the cookie. Always **200** `{ ok: true }`, even when nobody is signed in."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"ok\": true\n}"
+						}
+					]
+				},
+				{
+					"name": "Who am I",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/me",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"me"
+							]
+						},
+						"description": "The signed-in player. Use it on page load to decide whether to show the login screen. `badges` is always empty for now. Errors: **401** `signedOut`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/me",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"me"
+									]
+								},
+								"description": "The signed-in player. Use it on page load to decide whether to show the login screen. `badges` is always empty for now. Errors: **401** `signedOut`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"player\": {\n    \"id\": 42,\n    \"displayName\": \"Kofi Mensah\",\n    \"email\": \"kofi.mensah@example.com\"\n  },\n  \"badges\": [\n    {\n      \"badgeId\": \"first-case\",\n      \"earnedAt\": \"2026-11-21T10:30:00Z\"\n    }\n  ]\n}"
+						},
+						{
+							"name": "401 signedOut",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/me",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"me"
+									]
+								},
+								"description": "The signed-in player. Use it on page load to decide whether to show the login screen. `badges` is always empty for now. Errors: **401** `signedOut`."
+							},
+							"status": "Unauthorized",
+							"code": 401,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"signedOut\",\n    \"message\": \"Sign in to continue.\"\n  }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Cases",
+			"description": "The lowest-numbered case is always open; every other case opens once the player has a closed (solved) run of the case just before it. Signed-in only.",
+			"item": [
+				{
+					"name": "List cases",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/cases",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"cases"
+							]
+						},
+						"description": "The case-select screen, sorted by `number`.\n\nEach case: `id`, `number`, `concept` (e.g. `html`), `theme` (e.g. `night`), `locked`, `closed` (solved at least once), `title` (**null while locked**)."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/cases",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"cases"
+									]
+								},
+								"description": "The case-select screen, sorted by `number`.\n\nEach case: `id`, `number`, `concept` (e.g. `html`), `theme` (e.g. `night`), `locked`, `closed` (solved at least once), `title` (**null while locked**)."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"cases\": [\n    {\n      \"id\": \"case-1\",\n      \"number\": 1,\n      \"concept\": \"html\",\n      \"theme\": \"night\",\n      \"locked\": false,\n      \"closed\": false,\n      \"title\": \"The Leaked Secret\"\n    },\n    {\n      \"id\": \"case-2\",\n      \"number\": 2,\n      \"concept\": \"urls\",\n      \"theme\": \"dusk\",\n      \"locked\": true,\n      \"closed\": false,\n      \"title\": null\n    },\n    {\n      \"id\": \"case-3\",\n      \"number\": 3,\n      \"concept\": \"cookies\",\n      \"theme\": \"midnight\",\n      \"locked\": true,\n      \"closed\": false,\n      \"title\": null\n    }\n  ]\n}"
+						}
+					]
+				},
+				{
+					"name": "Get case file",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/cases/{{caseId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"cases",
+								"{{caseId}}"
+							]
+						},
+						"description": "The public case file: story, suspects, pages, start page and clue count. Nothing secret is ever sent.\n\nErrors: **403** `locked` (\"Close case N to unlock.\"), **404** `noCase`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/cases/{{caseId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"cases",
+										"{{caseId}}"
+									]
+								},
+								"description": "The public case file: story, suspects, pages, start page and clue count. Nothing secret is ever sent.\n\nErrors: **403** `locked` (\"Close case N to unlock.\"), **404** `noCase`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"id\": \"case-1\",\n  \"number\": 1,\n  \"title\": \"The Leaked Secret\",\n  \"concept\": \"html\",\n  \"label\": \"Easy\",\n  \"theme\": \"night\",\n  \"contentNotes\": [\n    \"Mild online harassment\",\n    \"Family money trouble\",\n    \"A classmate who follows someone around\"\n  ],\n  \"story\": {\n    \"summary\": \"On Tuesday night, an anonymous post on CampusGist exposed the private family troubles of Caitlin Nana Afua Badu, and by Wednesday morning the whole campus was talking.\",\n    \"amaIntro\": \"Welcome, Detective. Someone posted a cruel secret about Caitlin Badu, and nobody will own up. I have three people to talk to and three stories that all sound fine. Read their statements first. Then I will show you how to hear what the page itself is whispering.\"\n  },\n  \"suspects\": [\n    {\n      \"id\": \"selina\",\n      \"name\": \"Selina Owusu-Mensah\",\n      \"handle\": \"@sel_om\",\n      \"role\": \"Popular student leader\",\n      \"statement\": \"I have never even used CampusGist. It is for people with too much time. On Tuesday I was in the library until 10 PM preparing my SRC presentation, and the librarian will tell you the same. I am not Caitlin's biggest fan, but I am not a gossip.\"\n    },\n    {\n      \"id\": \"abena\",\n      \"name\": \"Abena Tetteh\",\n      \"handle\": \"@abena_t\",\n      \"role\": \"Caitlin's first friend on campus\",\n      \"statement\": \"Caitlin is my friend. On Tuesday I was with her at Adom Hall until about 9:50 PM, then I went back to my own room. She trusted me with that secret. Why would I ever post it?\"\n    },\n    {\n      \"id\": \"kwesi\",\n      \"name\": \"Kwesi Ampofo\",\n      \"handle\": \"@kwesi_a\",\n      \"role\": \"Classmate who is always nearby\",\n      \"statement\": \"I was in my room all evening working on my blog. I just look out for Caitlin, because someone has to. I do not understand why everyone looks at me like that.\"\n    }\n  ],\n  \"witnesses\": [],\n  \"tools\": [\n    \"source\",\n    \"inspector\"\n  ],\n  \"ama\": {\n    \"tutorial\": [\n      \"This is your Detective Toolkit. Think of it as a pair of headphones for a web page. The page looks quiet, but put these on and you can hear what it is hiding.\",\n      \"Every page is built from text called HTML. The browser turns it into what you see, but the original text is still there. Open the Page Source viewer on the CampusGist post. Look for lines that start with an arrow and two dashes. Those are comments, notes to the builders that the page never shows.\",\n      \"Found something? Save it to your notebook. A clue you do not save is a clue you will forget.\",\n      \"Some things are on the page but hidden from view. The Element Inspector lets you click a part of the page and see its code, hidden parts included. Try it on the library check-in board.\",\n      \"Now drag each clue onto the suspect it points to. When you are sure, make your accusation.\"\n    ]\n  },\n  \"pages\": [\n    {\n      \"id\": \"post-482\",\n      \"title\": \"CampusGist: the post\",\n      \"path\": \"/post/482\"\n    },\n    {\n      \"id\": \"home\",\n      \"title\": \"CampusGist: latest\",\n      \"path\": \"/\"\n    },\n    {\n      \"id\": \"members\",\n      \"title\": \"CampusGist: members\",\n      \"path\": \"/members\"\n    },\n    {\n      \"id\": \"library-board\",\n      \"title\": \"Library check-in board\",\n      \"path\": \"/library/check-in\"\n    },\n    {\n      \"id\": \"kwesi-blog\",\n      \"title\": \"Kwesi's blog\",\n      \"path\": \"/blog\"\n    }\n  ],\n  \"startPage\": \"post-482\",\n  \"clueCount\": 6\n}"
+						},
+						{
+							"name": "403 locked",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/cases/{{caseId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"cases",
+										"{{caseId}}"
+									]
+								},
+								"description": "The public case file: story, suspects, pages, start page and clue count. Nothing secret is ever sent.\n\nErrors: **403** `locked` (\"Close case N to unlock.\"), **404** `noCase`."
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"locked\",\n    \"message\": \"Close case 1 to unlock.\"\n  }\n}"
+						},
+						{
+							"name": "404 noCase",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/cases/{{caseId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"cases",
+										"{{caseId}}"
+									]
+								},
+								"description": "The public case file: story, suspects, pages, start page and clue count. Nothing secret is ever sent.\n\nErrors: **403** `locked` (\"Close case N to unlock.\"), **404** `noCase`."
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noCase\",\n    \"message\": \"There is no case with that id.\"\n  }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Runs",
+			"description": "A run is one play-through of a case, with its own private copy of the case site.",
+			"item": [
+				{
+					"name": "Start a run",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/cases/{{caseId}}/runs",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"cases",
+								"{{caseId}}",
+								"runs"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mode\": \"story\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `mode` | optional | `story` (default), `timed` or `hard` |\n\nReturns **201** `{ runId, siteBase }`. Open a case page at `siteBase` + the page's `path`, e.g. `http://localhost:3001/r/q7m2x9kd4w/post/482`. This request's test script saves `runId` and `siteBase` into the collection variables.\n\nErrors: **403** `locked`, **404** `noCase`, **400** `badBody`."
+					},
+					"response": [
+						{
+							"name": "201 Created",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/cases/{{caseId}}/runs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"cases",
+										"{{caseId}}",
+										"runs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"mode\": \"story\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `mode` | optional | `story` (default), `timed` or `hard` |\n\nReturns **201** `{ runId, siteBase }`. Open a case page at `siteBase` + the page's `path`, e.g. `http://localhost:3001/r/q7m2x9kd4w/post/482`. This request's test script saves `runId` and `siteBase` into the collection variables.\n\nErrors: **403** `locked`, **404** `noCase`, **400** `badBody`."
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"runId\": \"r_8f3k2q\",\n  \"siteBase\": \"http://localhost:3001/r/q7m2x9kd4w\"\n}"
+						},
+						{
+							"name": "403 locked",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/cases/{{caseId}}/runs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"cases",
+										"{{caseId}}",
+										"runs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"mode\": \"story\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `mode` | optional | `story` (default), `timed` or `hard` |\n\nReturns **201** `{ runId, siteBase }`. Open a case page at `siteBase` + the page's `path`, e.g. `http://localhost:3001/r/q7m2x9kd4w/post/482`. This request's test script saves `runId` and `siteBase` into the collection variables.\n\nErrors: **403** `locked`, **404** `noCase`, **400** `badBody`."
+							},
+							"status": "Forbidden",
+							"code": 403,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"locked\",\n    \"message\": \"Close case 1 to unlock.\"\n  }\n}"
+						},
+						{
+							"name": "404 noCase",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/cases/{{caseId}}/runs",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"cases",
+										"{{caseId}}",
+										"runs"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"mode\": \"story\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `mode` | optional | `story` (default), `timed` or `hard` |\n\nReturns **201** `{ runId, siteBase }`. Open a case page at `siteBase` + the page's `path`, e.g. `http://localhost:3001/r/q7m2x9kd4w/post/482`. This request's test script saves `runId` and `siteBase` into the collection variables.\n\nErrors: **403** `locked`, **404** `noCase`, **400** `badBody`."
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noCase\",\n    \"message\": \"There is no case with that id.\"\n  }\n}"
+						}
+					],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"  const body = pm.response.json();",
+									"  pm.collectionVariables.set('runId', body.runId);",
+									"  pm.collectionVariables.set('siteBase', body.siteBase);",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Load a run",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}"
+							]
+						},
+						"description": "Everything needed to resume: notebook, crime board and score.\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n| `runId`, `caseId` | string | |\n| `mode` | string | `story`, `timed` or `hard` |\n| `status` | string | `active` or `closed` |\n| `clues` | array | `{ clueId, notebookText, foundAt }` per clue found, oldest first; `foundAt` is ISO 8601 |\n| `links` | array | `{ clueId, suspectId }` pins on the crime board |\n| `hintsUsed` | number | hints taken so far |\n| `score` | number or null | null until the run is closed |\n\nErrors: **404** `noRun` (also for someone else's run)."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}"
+									]
+								},
+								"description": "Everything needed to resume: notebook, crime board and score.\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n| `runId`, `caseId` | string | |\n| `mode` | string | `story`, `timed` or `hard` |\n| `status` | string | `active` or `closed` |\n| `clues` | array | `{ clueId, notebookText, foundAt }` per clue found, oldest first; `foundAt` is ISO 8601 |\n| `links` | array | `{ clueId, suspectId }` pins on the crime board |\n| `hintsUsed` | number | hints taken so far |\n| `score` | number or null | null until the run is closed |\n\nErrors: **404** `noRun` (also for someone else's run)."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"runId\": \"r_8f3k2q\",\n  \"caseId\": \"case-1\",\n  \"mode\": \"story\",\n  \"status\": \"active\",\n  \"clues\": [\n    {\n      \"clueId\": \"C1\",\n      \"notebookText\": \"Post 482 was made on Tuesday at 9:04 PM from account u7731. The page says Anonymous, but the builder's debug note kept the account number.\",\n      \"foundAt\": \"2026-11-21T10:02:11Z\"\n    }\n  ],\n  \"links\": [\n    {\n      \"clueId\": \"C1\",\n      \"suspectId\": \"selina\"\n    }\n  ],\n  \"hintsUsed\": 1,\n  \"score\": null\n}"
+						},
+						{
+							"name": "404 noRun",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}"
+									]
+								},
+								"description": "Everything needed to resume: notebook, crime board and score.\n\n| Field | Type | Meaning |\n| --- | --- | --- |\n| `runId`, `caseId` | string | |\n| `mode` | string | `story`, `timed` or `hard` |\n| `status` | string | `active` or `closed` |\n| `clues` | array | `{ clueId, notebookText, foundAt }` per clue found, oldest first; `foundAt` is ISO 8601 |\n| `links` | array | `{ clueId, suspectId }` pins on the crime board |\n| `hintsUsed` | number | hints taken so far |\n| `score` | number or null | null until the run is closed |\n\nErrors: **404** `noRun` (also for someone else's run)."
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noRun\",\n    \"message\": \"That case file could not be found.\"\n  }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Clues",
+			"item": [
+				{
+					"name": "Save a clue",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}/clues",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}",
+								"clues"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"token\": \"{{token}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"description": "Saves a token the player found on the case site. Tokens are 8 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` and differ in every run, so copy a real one from this run's site. Saving the same clue twice is fine.\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `token` | string | the token as found on the page |\n\nReturns **200** `{ clueId, notebookText, amaReaction }`.\n\nErrors: **422** `notEvidence` (wrong token, decoy or another run's token), **429** `rateLimited` with a `Retry-After` header in seconds (10 attempts per run per minute, right or wrong), **409** `runClosed`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/clues",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"clues"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"token\": \"{{token}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Saves a token the player found on the case site. Tokens are 8 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` and differ in every run, so copy a real one from this run's site. Saving the same clue twice is fine.\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `token` | string | the token as found on the page |\n\nReturns **200** `{ clueId, notebookText, amaReaction }`.\n\nErrors: **422** `notEvidence` (wrong token, decoy or another run's token), **429** `rateLimited` with a `Retry-After` header in seconds (10 attempts per run per minute, right or wrong), **409** `runClosed`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"clueId\": \"C1\",\n  \"notebookText\": \"Post 482 was made on Tuesday at 9:04 PM from account u7731. The page says Anonymous, but the builder's debug note kept the account number.\",\n  \"amaReaction\": \"There it is. A forgotten note from the site's builder. It doesn't give a name, but it gives an account number and a time. Hold on to both.\"\n}"
+						},
+						{
+							"name": "422 notEvidence",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/clues",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"clues"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"token\": \"{{token}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Saves a token the player found on the case site. Tokens are 8 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` and differ in every run, so copy a real one from this run's site. Saving the same clue twice is fine.\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `token` | string | the token as found on the page |\n\nReturns **200** `{ clueId, notebookText, amaReaction }`.\n\nErrors: **422** `notEvidence` (wrong token, decoy or another run's token), **429** `rateLimited` with a `Retry-After` header in seconds (10 attempts per run per minute, right or wrong), **409** `runClosed`."
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"notEvidence\",\n    \"message\": \"That is not evidence.\"\n  }\n}"
+						},
+						{
+							"name": "429 rateLimited",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/clues",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"clues"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"token\": \"{{token}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Saves a token the player found on the case site. Tokens are 8 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` and differ in every run, so copy a real one from this run's site. Saving the same clue twice is fine.\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `token` | string | the token as found on the page |\n\nReturns **200** `{ clueId, notebookText, amaReaction }`.\n\nErrors: **422** `notEvidence` (wrong token, decoy or another run's token), **429** `rateLimited` with a `Retry-After` header in seconds (10 attempts per run per minute, right or wrong), **409** `runClosed`."
+							},
+							"status": "Too Many Requests",
+							"code": 429,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "Retry-After",
+									"value": "42"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"rateLimited\",\n    \"message\": \"Too many tries in a row. Wait a minute, then try again.\"\n  }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Hints",
+			"item": [
+				{
+					"name": "Next hint",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}/hints",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}",
+								"hints"
+							]
+						},
+						"description": "No body. Points at the first required clue not found yet, then other clues; each call goes one level deeper on that clue. The hint counts as soon as it is sent.\n\nReturns **200** `{ level, text, cost }`. `cost` is a placeholder until scoring is agreed: level 1 = 0, level 2 = 5, level 3+ = 10.\n\nErrors: **409** `noMoreHints`, **409** `runClosed`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/hints",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"hints"
+									]
+								},
+								"description": "No body. Points at the first required clue not found yet, then other clues; each call goes one level deeper on that clue. The hint counts as soon as it is sent.\n\nReturns **200** `{ level, text, cost }`. `cost` is a placeholder until scoring is agreed: level 1 = 0, level 2 = 5, level 3+ = 10.\n\nErrors: **409** `noMoreHints`, **409** `runClosed`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"level\": 1,\n  \"text\": \"Not everything on a page is shown on screen. Open the Page Source viewer on the post.\",\n  \"cost\": 0\n}"
+						},
+						{
+							"name": "409 noMoreHints",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/hints",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"hints"
+									]
+								},
+								"description": "No body. Points at the first required clue not found yet, then other clues; each call goes one level deeper on that clue. The hint counts as soon as it is sent.\n\nReturns **200** `{ level, text, cost }`. `cost` is a placeholder until scoring is agreed: level 1 = 0, level 2 = 5, level 3+ = 10.\n\nErrors: **409** `noMoreHints`, **409** `runClosed`."
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noMoreHints\",\n    \"message\": \"That's every hint for this case. You already have what you need.\"\n  }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Crime board",
+			"description": "Pins found clues on suspects. The board is the player's own notes: these routes never say whether a pin is right. Both return the whole board.",
+			"item": [
+				{
+					"name": "Pin a clue on a suspect",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}/links",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}",
+								"links"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"clueId\": \"{{clueId}}\",\n  \"suspectId\": \"{{suspectId}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `clueId` | string | a clue this run has found, e.g. `C1` |\n| `suspectId` | string | a suspect `id` from the case file, e.g. `selina` |\n\nReturns **200** `{ links: [ { clueId, suspectId } ] }`. Pinning the same pair twice is fine.\n\nErrors: **422** `clueNotFound`, **422** `noSuspect`, **409** `runClosed`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/links",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"links"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"clueId\": \"{{clueId}}\",\n  \"suspectId\": \"{{suspectId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `clueId` | string | a clue this run has found, e.g. `C1` |\n| `suspectId` | string | a suspect `id` from the case file, e.g. `selina` |\n\nReturns **200** `{ links: [ { clueId, suspectId } ] }`. Pinning the same pair twice is fine.\n\nErrors: **422** `clueNotFound`, **422** `noSuspect`, **409** `runClosed`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"links\": [\n    {\n      \"clueId\": \"C1\",\n      \"suspectId\": \"selina\"\n    },\n    {\n      \"clueId\": \"C2\",\n      \"suspectId\": \"selina\"\n    }\n  ]\n}"
+						},
+						{
+							"name": "422 clueNotFound",
+							"originalRequest": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/links",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"links"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"clueId\": \"{{clueId}}\",\n  \"suspectId\": \"{{suspectId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `clueId` | string | a clue this run has found, e.g. `C1` |\n| `suspectId` | string | a suspect `id` from the case file, e.g. `selina` |\n\nReturns **200** `{ links: [ { clueId, suspectId } ] }`. Pinning the same pair twice is fine.\n\nErrors: **422** `clueNotFound`, **422** `noSuspect`, **409** `runClosed`."
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"clueNotFound\",\n    \"message\": \"You haven't found that clue yet.\"\n  }\n}"
+						},
+						{
+							"name": "422 noSuspect",
+							"originalRequest": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/links",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"links"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"clueId\": \"{{clueId}}\",\n  \"suspectId\": \"{{suspectId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "| Field | Type | Rules |\n| --- | --- | --- |\n| `clueId` | string | a clue this run has found, e.g. `C1` |\n| `suspectId` | string | a suspect `id` from the case file, e.g. `selina` |\n\nReturns **200** `{ links: [ { clueId, suspectId } ] }`. Pinning the same pair twice is fine.\n\nErrors: **422** `clueNotFound`, **422** `noSuspect`, **409** `runClosed`."
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noSuspect\",\n    \"message\": \"There's no suspect by that name in this case.\"\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Unpin a clue",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}/links",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}",
+								"links"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"clueId\": \"{{clueId}}\",\n  \"suspectId\": \"{{suspectId}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"description": "Same JSON body as the pin request, sent with the DELETE. Removing a pin that isn't there is still **200**. Returns `{ links: [ { clueId, suspectId } ] }`. Errors: **409** `runClosed`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/links",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"links"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"clueId\": \"{{clueId}}\",\n  \"suspectId\": \"{{suspectId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Same JSON body as the pin request, sent with the DELETE. Removing a pin that isn't there is still **200**. Returns `{ links: [ { clueId, suspectId } ] }`. Errors: **409** `runClosed`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"links\": [\n    {\n      \"clueId\": \"C1\",\n      \"suspectId\": \"selina\"\n    }\n  ]\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Source tab and Cookie jar",
+			"item": [
+				{
+					"name": "Page source",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}/source/{{pageId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}",
+								"source",
+								"{{pageId}}"
+							]
+						},
+						"description": "The HTML of one case page exactly as this run's case site sends it, like View Source: tokens filled in, links rewritten to `/r/<siteKey>/...`, and the reporter `<script>` tag included. Works on closed runs. `pageId` is a page `id` from the case file (e.g. `post-482`), not its path.\n\nReturns **200** `{ pageId, path, html }`. Errors: **404** `noPage`, **404** `noRun`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/source/{{pageId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"source",
+										"{{pageId}}"
+									]
+								},
+								"description": "The HTML of one case page exactly as this run's case site sends it, like View Source: tokens filled in, links rewritten to `/r/<siteKey>/...`, and the reporter `<script>` tag included. Works on closed runs. `pageId` is a page `id` from the case file (e.g. `post-482`), not its path.\n\nReturns **200** `{ pageId, path, html }`. Errors: **404** `noPage`, **404** `noRun`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"pageId\": \"post-482\",\n  \"path\": \"/post/482\",\n  \"html\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n  <meta charset=\\\"utf-8\\\">\\n  <title>CampusGist | Why the new girl is REALLY here</title>\\n  <style>\\n    body { margin: 0; background: #fff0f6; color: #222; font-family: Verdana, Geneva, sans-serif; font-size: 14px; }\\n    #header { background: #e91e63; color: #fff; padding: 12px 20px; }\\n    #header h1 { margin: 0; font-size: 26px; }\\n    #header a { color: #fff; }\\n    .tagline { margin: 2px 0 8px; font-style: italic; }\\n    .nav a { margin-right: 10px; }\\n    #main { max-width: 640px; margin: 20px auto; padding: 0 16px; }\\n    .post { background: #fff; border: 2px dashed #e91e63; padding: 14px 18px; }\\n    .post h2 { margin-top: 0; color: #ad1457; }\\n    .meta { color: #777; font-size: 12px; }\\n    .quote { font-size: 16px; }\\n    .comments { list-style: none; padding: 0; }\\n    .comments li { background: #fff; border-left: 4px solid #f8bbd0; margin: 8px 0; padding: 8px 12px; }\\n    .comments p { margin: 4px 0; }\\n    .when, .cid { color: #999; font-size: 11px; }\\n    #footer { text-align: center; color: #999; font-size: 11px; margin: 30px 0; }\\n  </style>\\n<script src=\\\"/reporter.js\\\" defer></script></head>\\n<body>\\n  <div id=\\\"header\\\">\\n    <h1><a href=\\\"/r/q7m2x9kd4w/\\\">CampusGist</a></h1>\\n    <p class=\\\"tagline\\\">all the tea, none of the names ;)</p>\\n    <p class=\\\"nav\\\"><a href=\\\"/r/q7m2x9kd4w/\\\">latest</a> <a href=\\\"/r/q7m2x9kd4w/members\\\">members</a> <a href=\\\"/r/q7m2x9kd4w/library/check-in\\\">library board</a></p>\\n  </div>\\n\\n  <div id=\\\"main\\\">\\n    <div class=\\\"post\\\" id=\\\"post-482\\\">\\n      <!-- DEBUG: post_id=482 author_uid=u7731 created=Tue 21:04 trace=8J2EC5P4 -->\\n      <h2>Why the new girl is REALLY here</h2>\\n      <p class=\\\"meta\\\">posted by <b>Anonymous</b> | Tuesday 9:04 PM | 4 comments</p>\\n      <p class=\\\"byline-full\\\" hidden>Full byline (moderators only): @gistqueen_adom, account u7731, ref XQKB7XUU</p>\\n      <p class=\\\"quote\\\">Did you know the new girl is only here because her family went broke? Funny how she acts like she belongs.</p>\\n    </div>\\n\\n    <h3>Comments</h3>\\n    <ul class=\\\"comments\\\">\\n      <li>\\n        <b>@trendz_adom</b> <span class=\\\"when\\\">Tue 21:10</span>\\n        <p>wait WHICH new girl</p>\\n        <span class=\\\"cid\\\">#8AWZRNN9</span>\\n      </li>\\n      <li>\\n        <b>@kofi.vibes</b> <span class=\\\"when\\\">Tue 21:18</span>\\n        <p>this is not it. leave people's families out of your gist</p>\\n        <span class=\\\"cid\\\">#82UU4E8C</span>\\n      </li>\\n      <li hidden>\\n        <b>@kwesi_a</b> <span class=\\\"when\\\">Tue 21:31</span>\\n        <p>Whoever posted this should be ashamed. Caitlin did nothing wrong. Report it.</p>\\n        <span class=\\\"cid\\\">#C47E945H (waiting for a moderator)</span>\\n      </li>\\n      <li>\\n        <b>@ama_k</b> <span class=\\\"when\\\">Tue 21:40</span>\\n        <p>reported. do better campusgist</p>\\n        <span class=\\\"cid\\\">#652W894X</span>\\n      </li>\\n      <li>\\n        <b>@trendz_adom</b> <span class=\\\"when\\\">Tue 22:02</span>\\n        <p>ok but is it true tho</p>\\n        <span class=\\\"cid\\\">#YHEZBYJB</span>\\n      </li>\\n    </ul>\\n  </div>\\n\\n  <div id=\\\"footer\\\">CampusGist &copy; 2026 | new comments appear after a moderator approves them</div>\\n</body>\\n</html>\\n\"\n}"
+						},
+						{
+							"name": "404 noPage",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/source/{{pageId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"source",
+										"{{pageId}}"
+									]
+								},
+								"description": "The HTML of one case page exactly as this run's case site sends it, like View Source: tokens filled in, links rewritten to `/r/<siteKey>/...`, and the reporter `<script>` tag included. Works on closed runs. `pageId` is a page `id` from the case file (e.g. `post-482`), not its path.\n\nReturns **200** `{ pageId, path, html }`. Errors: **404** `noPage`, **404** `noRun`."
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noPage\",\n    \"message\": \"That page isn't part of this case.\"\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Page source by address",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}/source?path={{address}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}",
+								"source"
+							],
+							"query": [
+								{
+									"key": "path",
+									"value": "{{address}}",
+									"description": "The page's address on the case site without /r/<siteKey>, URL-encoded, e.g. %2Fsession%3Fid%3D4"
+								}
+							]
+						},
+						"description": "The HTML of whatever page is open, found by its address the way the case site finds it: same query in any order, else the same path with no query. Use this for pages the player reached by editing the address (they aren't in the case file, so they have no id to ask for).\n\nSet the `address` variable to the page's address without `/r/<siteKey>`, URL-encoded, e.g. `%2Fevent%3Fbasket%3D2%26event%3D7`.\n\nReturns **200** `{ pageId, path, html }` (`path` is the matched page's own path). Errors: **400** `badBody` (no path, or one not starting with `/`), **404** `noPage`, **404** `noRun`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/source?path={{address}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"source"
+									],
+									"query": [
+										{
+											"key": "path",
+											"value": "{{address}}",
+											"description": "The page's address on the case site without /r/<siteKey>, URL-encoded, e.g. %2Fsession%3Fid%3D4"
+										}
+									]
+								},
+								"description": "The HTML of whatever page is open, found by its address the way the case site finds it: same query in any order, else the same path with no query. Use this for pages the player reached by editing the address (they aren't in the case file, so they have no id to ask for).\n\nSet the `address` variable to the page's address without `/r/<siteKey>`, URL-encoded, e.g. `%2Fevent%3Fbasket%3D2%26event%3D7`.\n\nReturns **200** `{ pageId, path, html }` (`path` is the matched page's own path). Errors: **400** `badBody` (no path, or one not starting with `/`), **404** `noPage`, **404** `noRun`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"pageId\": \"post-482\",\n  \"path\": \"/post/482\",\n  \"html\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n  <meta charset=\\\"utf-8\\\">\\n  <title>CampusGist | Why the new girl is REALLY here</title>\\n  <style>\\n    body { margin: 0; background: #fff0f6; color: #222; font-family: Verdana, Geneva, sans-serif; font-size: 14px; }\\n    #header { background: #e91e63; color: #fff; padding: 12px 20px; }\\n    #header h1 { margin: 0; font-size: 26px; }\\n    #header a { color: #fff; }\\n    .tagline { margin: 2px 0 8px; font-style: italic; }\\n    .nav a { margin-right: 10px; }\\n    #main { max-width: 640px; margin: 20px auto; padding: 0 16px; }\\n    .post { background: #fff; border: 2px dashed #e91e63; padding: 14px 18px; }\\n    .post h2 { margin-top: 0; color: #ad1457; }\\n    .meta { color: #777; font-size: 12px; }\\n    .quote { font-size: 16px; }\\n    .comments { list-style: none; padding: 0; }\\n    .comments li { background: #fff; border-left: 4px solid #f8bbd0; margin: 8px 0; padding: 8px 12px; }\\n    .comments p { margin: 4px 0; }\\n    .when, .cid { color: #999; font-size: 11px; }\\n    #footer { text-align: center; color: #999; font-size: 11px; margin: 30px 0; }\\n  </style>\\n<script src=\\\"/reporter.js\\\" defer></script></head>\\n<body>\\n  <div id=\\\"header\\\">\\n    <h1><a href=\\\"/r/q7m2x9kd4w/\\\">CampusGist</a></h1>\\n    <p class=\\\"tagline\\\">all the tea, none of the names ;)</p>\\n    <p class=\\\"nav\\\"><a href=\\\"/r/q7m2x9kd4w/\\\">latest</a> <a href=\\\"/r/q7m2x9kd4w/members\\\">members</a> <a href=\\\"/r/q7m2x9kd4w/library/check-in\\\">library board</a></p>\\n  </div>\\n\\n  <div id=\\\"main\\\">\\n    <div class=\\\"post\\\" id=\\\"post-482\\\">\\n      <!-- DEBUG: post_id=482 author_uid=u7731 created=Tue 21:04 trace=8J2EC5P4 -->\\n      <h2>Why the new girl is REALLY here</h2>\\n      <p class=\\\"meta\\\">posted by <b>Anonymous</b> | Tuesday 9:04 PM | 4 comments</p>\\n      <p class=\\\"byline-full\\\" hidden>Full byline (moderators only): @gistqueen_adom, account u7731, ref XQKB7XUU</p>\\n      <p class=\\\"quote\\\">Did you know the new girl is only here because her family went broke? Funny how she acts like she belongs.</p>\\n    </div>\\n\\n    <h3>Comments</h3>\\n    <ul class=\\\"comments\\\">\\n      <li>\\n        <b>@trendz_adom</b> <span class=\\\"when\\\">Tue 21:10</span>\\n        <p>wait WHICH new girl</p>\\n        <span class=\\\"cid\\\">#8AWZRNN9</span>\\n      </li>\\n      <li>\\n        <b>@kofi.vibes</b> <span class=\\\"when\\\">Tue 21:18</span>\\n        <p>this is not it. leave people's families out of your gist</p>\\n        <span class=\\\"cid\\\">#82UU4E8C</span>\\n      </li>\\n      <li hidden>\\n        <b>@kwesi_a</b> <span class=\\\"when\\\">Tue 21:31</span>\\n        <p>Whoever posted this should be ashamed. Caitlin did nothing wrong. Report it.</p>\\n        <span class=\\\"cid\\\">#C47E945H (waiting for a moderator)</span>\\n      </li>\\n      <li>\\n        <b>@ama_k</b> <span class=\\\"when\\\">Tue 21:40</span>\\n        <p>reported. do better campusgist</p>\\n        <span class=\\\"cid\\\">#652W894X</span>\\n      </li>\\n      <li>\\n        <b>@trendz_adom</b> <span class=\\\"when\\\">Tue 22:02</span>\\n        <p>ok but is it true tho</p>\\n        <span class=\\\"cid\\\">#YHEZBYJB</span>\\n      </li>\\n    </ul>\\n  </div>\\n\\n  <div id=\\\"footer\\\">CampusGist &copy; 2026 | new comments appear after a moderator approves them</div>\\n</body>\\n</html>\\n\"\n}"
+						},
+						{
+							"name": "404 noPage",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/source?path={{address}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"source"
+									],
+									"query": [
+										{
+											"key": "path",
+											"value": "{{address}}",
+											"description": "The page's address on the case site without /r/<siteKey>, URL-encoded, e.g. %2Fsession%3Fid%3D4"
+										}
+									]
+								},
+								"description": "The HTML of whatever page is open, found by its address the way the case site finds it: same query in any order, else the same path with no query. Use this for pages the player reached by editing the address (they aren't in the case file, so they have no id to ask for).\n\nSet the `address` variable to the page's address without `/r/<siteKey>`, URL-encoded, e.g. `%2Fevent%3Fbasket%3D2%26event%3D7`.\n\nReturns **200** `{ pageId, path, html }` (`path` is the matched page's own path). Errors: **400** `badBody` (no path, or one not starting with `/`), **404** `noPage`, **404** `noRun`."
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noPage\",\n    \"message\": \"That page isn't part of this case.\"\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Cookie jar",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}/cookies?path={{address}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}",
+								"cookies"
+							],
+							"query": [
+								{
+									"key": "path",
+									"value": "{{address}}",
+									"description": "The page's address on the case site without /r/<siteKey>, URL-encoded, e.g. %2Fsession%3Fid%3D4"
+								}
+							]
+						},
+						"description": "The cookies the page at an address sets, for the Toolkit's Cookie jar (Case 3). Matched by address like **Page source by address**. The case site also sets these for real when it serves the page, but a browser never tells a page when a cookie expires, so the jar asks here.\n\nEach cookie is `{ name, value, expires, path }`. `expires` is the story's time (`2026-11-27T22:40:00Z`) or `null`; `path` is the cookie's path on the case site. A page that sets no cookies gives `cookies: []`.\n\nTry it on Case 3 with `address` = `%2Fsession%3Fid%3D4`.\n\nReturns **200** `{ pageId, path, cookies }`. Errors: **400** `badBody`, **404** `noPage`, **404** `noRun`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/cookies?path={{address}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"cookies"
+									],
+									"query": [
+										{
+											"key": "path",
+											"value": "{{address}}",
+											"description": "The page's address on the case site without /r/<siteKey>, URL-encoded, e.g. %2Fsession%3Fid%3D4"
+										}
+									]
+								},
+								"description": "The cookies the page at an address sets, for the Toolkit's Cookie jar (Case 3). Matched by address like **Page source by address**. The case site also sets these for real when it serves the page, but a browser never tells a page when a cookie expires, so the jar asks here.\n\nEach cookie is `{ name, value, expires, path }`. `expires` is the story's time (`2026-11-27T22:40:00Z`) or `null`; `path` is the cookie's path on the case site. A page that sets no cookies gives `cookies: []`.\n\nTry it on Case 3 with `address` = `%2Fsession%3Fid%3D4`.\n\nReturns **200** `{ pageId, path, cookies }`. Errors: **400** `badBody`, **404** `noPage`, **404** `noRun`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"pageId\": \"session-4\",\n  \"path\": \"/session?id=4\",\n  \"cookies\": [\n    {\n      \"name\": \"ch_session\",\n      \"value\": \"papa.D-6120.f3b9e0\",\n      \"expires\": \"2026-11-27T22:40:00Z\",\n      \"path\": \"/\"\n    },\n    {\n      \"name\": \"ch_entry\",\n      \"value\": \"7KQ4M9XT\",\n      \"expires\": null,\n      \"path\": \"/\"\n    }\n  ]\n}"
+						},
+						{
+							"name": "404 noPage",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/cookies?path={{address}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"cookies"
+									],
+									"query": [
+										{
+											"key": "path",
+											"value": "{{address}}",
+											"description": "The page's address on the case site without /r/<siteKey>, URL-encoded, e.g. %2Fsession%3Fid%3D4"
+										}
+									]
+								},
+								"description": "The cookies the page at an address sets, for the Toolkit's Cookie jar (Case 3). Matched by address like **Page source by address**. The case site also sets these for real when it serves the page, but a browser never tells a page when a cookie expires, so the jar asks here.\n\nEach cookie is `{ name, value, expires, path }`. `expires` is the story's time (`2026-11-27T22:40:00Z`) or `null`; `path` is the cookie's path on the case site. A page that sets no cookies gives `cookies: []`.\n\nTry it on Case 3 with `address` = `%2Fsession%3Fid%3D4`.\n\nReturns **200** `{ pageId, path, cookies }`. Errors: **400** `badBody`, **404** `noPage`, **404** `noRun`."
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noPage\",\n    \"message\": \"That page isn't part of this case.\"\n  }\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Accusation",
+			"item": [
+				{
+					"name": "Accuse a suspect",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/runs/{{runId}}/accusation",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"runs",
+								"{{runId}}",
+								"accusation"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"suspectId\": \"{{suspectId}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"description": "Names the culprit. Every judged attempt is recorded. The client never sends a score (extra fields get **400** `badBody`).\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `suspectId` | string | a suspect `id` from the case file |\n\nAll three results are **200**:\n- `correct`: `{ result, line, score, lessonCard: { title, parts[] } }`. The run is now closed.\n- `noProof`: `{ result, line }`. Right suspect, but not every required clue is pinned on them yet.\n- `wrong`: `{ result, line }`.\n\nScore is a placeholder until the group decides: 100, minus every hint's cost, minus 10 per earlier wrong accusation, never below 0.\n\nErrors: **422** `noSuspect`, **409** `runClosed`."
+					},
+					"response": [
+						{
+							"name": "200 correct",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/accusation",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"accusation"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"suspectId\": \"{{suspectId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Names the culprit. Every judged attempt is recorded. The client never sends a score (extra fields get **400** `badBody`).\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `suspectId` | string | a suspect `id` from the case file |\n\nAll three results are **200**:\n- `correct`: `{ result, line, score, lessonCard: { title, parts[] } }`. The run is now closed.\n- `noProof`: `{ result, line }`. Right suspect, but not every required clue is pinned on them yet.\n- `wrong`: `{ result, line }`.\n\nScore is a placeholder until the group decides: 100, minus every hint's cost, minus 10 per earlier wrong accusation, never below 0.\n\nErrors: **422** `noSuspect`, **409** `runClosed`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"result\": \"correct\",\n  \"line\": \"Case closed. Selina, you said you never used CampusGist and that you were in the library. The page's own code says otherwise. You will answer to Student Affairs. Solving it does not undo what Caitlin went through. If something like this happens to you or a friend, do not hide it. Screenshot it, report it, and tell someone you trust. Come and read the lesson card, then I will see you on Case 2.\",\n  \"score\": 100,\n  \"lessonCard\": {\n    \"title\": \"What you can't see on a page can still be in the page.\",\n    \"parts\": [\n      \"How web pages work\\n\\nA web page is a text file written in HTML. Your browser reads it and draws what you see.\\n\\nA comment is a note inside the HTML that starts with <!-- and ends with -->. The browser never shows it, but anyone can read it by opening the page source.\\n\\nAn element can be hidden with a rule like display:none or with the hidden attribute. It disappears from the screen but stays in the code, and the Element Inspector can still find it.\\n\\nAn image's alt text describes the picture for people who can't see it. It isn't shown on screen, but it is in the code for anyone to read.\\n\\nHow you used it: C1 and C5 were comments found in the page source. C2, C4 and C6 were hidden elements found with the Inspector. C3 was the alt text on a profile picture.\\n\\nFor future developers: never put passwords, names or private notes in comments, hidden elements or alt text. Anyone who visits the page can read them.\",\n      \"If this happens to you\\n\\nSave evidence. Take a screenshot that shows the post and the date and time.\\n\\nDo not reply to the bully or share the post further.\\n\\nReport it to the platform using its report button.\\n\\nTell someone you trust, such as a friend, family member or the Student Affairs Office.\\n\\nSupport the person targeted. Check in with them privately and do not repeat the gossip.\"\n    ]\n  }\n}"
+						},
+						{
+							"name": "200 noProof",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/accusation",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"accusation"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"suspectId\": \"{{suspectId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Names the culprit. Every judged attempt is recorded. The client never sends a score (extra fields get **400** `badBody`).\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `suspectId` | string | a suspect `id` from the case file |\n\nAll three results are **200**:\n- `correct`: `{ result, line, score, lessonCard: { title, parts[] } }`. The run is now closed.\n- `noProof`: `{ result, line }`. Right suspect, but not every required clue is pinned on them yet.\n- `wrong`: `{ result, line }`.\n\nScore is a placeholder until the group decides: 100, minus every hint's cost, minus 10 per earlier wrong accusation, never below 0.\n\nErrors: **422** `noSuspect`, **409** `runClosed`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"result\": \"noProof\",\n  \"line\": \"Good instinct. Now prove it. Which clues in your notebook point to her?\"\n}"
+						},
+						{
+							"name": "200 wrong",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/accusation",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"accusation"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"suspectId\": \"{{suspectId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Names the culprit. Every judged attempt is recorded. The client never sends a score (extra fields get **400** `badBody`).\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `suspectId` | string | a suspect `id` from the case file |\n\nAll three results are **200**:\n- `correct`: `{ result, line, score, lessonCard: { title, parts[] } }`. The run is now closed.\n- `noProof`: `{ result, line }`. Right suspect, but not every required clue is pinned on them yet.\n- `wrong`: `{ result, line }`.\n\nScore is a placeholder until the group decides: 100, minus every hint's cost, minus 10 per earlier wrong accusation, never below 0.\n\nErrors: **422** `noSuspect`, **409** `runClosed`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"result\": \"wrong\",\n  \"line\": \"He did lie about where he was, and I will follow that up. But the post came from a different account. Look at your clues again.\"\n}"
+						},
+						{
+							"name": "422 noSuspect",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/runs/{{runId}}/accusation",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"runs",
+										"{{runId}}",
+										"accusation"
+									]
+								},
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"suspectId\": \"{{suspectId}}\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"description": "Names the culprit. Every judged attempt is recorded. The client never sends a score (extra fields get **400** `badBody`).\n\n| Field | Type | Rules |\n| --- | --- | --- |\n| `suspectId` | string | a suspect `id` from the case file |\n\nAll three results are **200**:\n- `correct`: `{ result, line, score, lessonCard: { title, parts[] } }`. The run is now closed.\n- `noProof`: `{ result, line }`. Right suspect, but not every required clue is pinned on them yet.\n- `wrong`: `{ result, line }`.\n\nScore is a placeholder until the group decides: 100, minus every hint's cost, minus 10 per earlier wrong accusation, never below 0.\n\nErrors: **422** `noSuspect`, **409** `runClosed`."
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								}
+							],
+							"body": "{\n  \"error\": {\n    \"code\": \"noSuspect\",\n    \"message\": \"There's no suspect by that name in this case.\"\n  }\n}"
+						}
+					]
+				}
+			]
+		}
+	]
+}
