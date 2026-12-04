@@ -199,3 +199,17 @@ body { margin: 0; min-height: 100vh; }
 @media (prefers-reduced-motion: reduce) {
   .play-line { transition: none; }
 }
+
+/* ---------- Cookie jar (toolkit/cookie-jar) ---------- */
+/* One button per cookie, so it can be selected with mouse or keyboard, like
+   a source line. Same reset as code lines: weaker than the selected state. */
+.play-toolkit .play-cookies__list { max-height: 440px; overflow: auto; margin: 0; padding: 6px; font-variant-ligatures: none; }
+:where(.play-cookie) { display: flex; flex-direction: column; gap: 2px; width: 100%; margin: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.play-cookie { min-height: 44px; padding: 8px var(--space-3); border-radius: var(--radius-small); }
+.play-cookie + .play-cookie { margin-top: 4px; }
+.play-cookie:hover:not(.play-cookie--selected) { background: var(--panel); }
+.play-cookie:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
+.play-cookie__pair { overflow-wrap: anywhere; }
+.play-cookie__meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-muted); }
+.play-cookie--selected { background: var(--action); color: var(--ink); }
+.play-cookie--selected .cc-code__tag, .play-cookie--selected .play-cookie__meta { color: var(--ink); }
