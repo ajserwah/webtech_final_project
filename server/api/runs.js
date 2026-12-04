@@ -7,6 +7,7 @@ const { validate } = require("./validate");
 const { requireUser } = require("./auth");
 const { requireUnlocked } = require("./cases");
 const { runTargetMinutes } = require("../engine/scoring");
+const { publicOrigin } = require("../serve-config");
 
 const MODES = ["story", "timed", "hard"];
 
@@ -17,7 +18,7 @@ function noRun() {
 }
 
 function sitesOrigin() {
-  return process.env.SITES_ORIGIN || `http://localhost:${process.env.PORT_SITES || 3001}`;
+  return publicOrigin(process.env.SITES_ORIGIN, `http://localhost:${process.env.PORT_SITES || 3001}`);
 }
 
 function newRunId() {

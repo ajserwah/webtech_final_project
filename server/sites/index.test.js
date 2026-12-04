@@ -41,6 +41,13 @@ test("/reporter.js is served", async (t) => {
   assert.strictEqual(await res.text(), file);
 });
 
+test("GET /health is 200 { ok: true } without a database", async (t) => {
+  const base = await startSites(t);
+  const res = await fetch(base + "/health");
+  assert.strictEqual(res.status, 200);
+  assert.deepStrictEqual(await res.json(), { ok: true });
+});
+
 test("malformed site key is 404 without a database lookup", async (t) => {
   const base = await startSites(t);
   const res = await fetch(base + "/r/bad%20key/");
