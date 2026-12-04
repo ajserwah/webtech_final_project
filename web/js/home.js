@@ -6,6 +6,7 @@ import { $ } from "/js/lib/dom.js";
 
 import { mount as mountPixelScene } from "/js/pieces/pixel-scene.js";
 import { mount as mountHomeAma } from "/js/pieces/home-ama.js";
+import { mount as mountAccountStatus } from "/js/pieces/account-status.js";
 
 const params = new URLSearchParams(location.search);
 
@@ -14,6 +15,7 @@ for (const link of document.querySelectorAll('a[href="/"], a[href="/cases.html"]
   link.href = keepFake(link.getAttribute("href"));
 }
 
+mountAccountStatus($('[data-piece="account"]'));
 mountHomeAma($('[data-piece="home-ama"]'));
 mountPixelScene($('[data-piece="pixel-scene"]'), { layer: "case-1" });
 
