@@ -1,5 +1,6 @@
 // Login sessions for the game origin (never the sites origin).
 const session = require("express-session");
+const { PgSessionStore } = require("../db/session-store");
 
 const COOKIE_NAME = "cc.sid";
 const DEV_SECRET = "case-closed-dev-only-session-secret";
@@ -24,18 +25,28 @@ function cookieOptions(env = process.env) {
   };
 }
 
-// Uses express-session's default in-memory store for now: sessions are lost on
-// restart and it is not meant for production. The sessions table in
-// server/db/schema.sql matches connect-pg-simple, but adding that store needs
-// group agreement first.
-function createSession(env = process.env) {
+// Where sessions are kept: the sessions table when DATABASE_URL is set, so
+// logins survive a restart (server/db/session-store.js). Without a database
+// (some tests, a quick local run) it falls back to express-session's in-memory
+// store, which is lost on restart and not allowed in production.
+function sessionStore(env = process.env) {
+  if (env.DATABASE_URL) return new PgSessionStore();
+  if (env.NODE_ENV === "production") {
+    throw new Error("DATABASE_URL is not set. It is required in production to keep logins (see .env.example).");
+  }
+  return undefined;
+}
+
+// options.store swaps in another store (tests).
+function createSession(env = process.env, options = {}) {
   return session({
     name: COOKIE_NAME,
     secret: sessionSecret(env),
+    store: options.store ?? sessionStore(env),
     resave: false,
     saveUninitialized: false,
     cookie: { ...cookieOptions(env), maxAge: WEEK_MS },
   });
 }
 
-module.exports = { createSession, sessionSecret, cookieOptions, COOKIE_NAME };
+module.exports = { createSession, sessionSecret, sessionStore, cookieOptions, COOKIE_NAME };
