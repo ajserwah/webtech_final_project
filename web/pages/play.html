@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Play | Case Closed</title>
+
+    <!-- Design system first (components.css also loads the fonts), then this page -->
+    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/play.css">
+</head>
+<body class="cc-surface">
+
+    <header class="play-header">
+        <a class="cc-wordmark" href="/">CASE CLOSED</a>
+        <div class="play-header__case" data-piece="case-header"></div>
+        <div class="play-header__status">
+            <div data-piece="clue-counter"></div>
+            <div data-piece="hint-button"></div>
+        </div>
+    </header>
+
+    <!-- Hidden until the accusation is correct (or the run is already closed) -->
+    <div class="play-closed-slot" data-piece="case-closed" hidden></div>
+
+    <main class="play-main" id="play-main">
+        <p class="play-loading cc-eyebrow" role="status">Opening the case file…</p>
+    </main>
+
+    <!-- Page entry module: loads the run and the case, then mounts pieces -->
+    <script type="module" src="/js/play.js"></script>
+</body>
+</html>
