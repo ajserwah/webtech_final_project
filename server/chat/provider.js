@@ -10,7 +10,8 @@
 // AI_PROVIDER in .env picks one:
 //   (unset)  no chat: every question gets chatUnavailable
 //   fake     a canned in-character answer, for development and tests
-// A real provider is added once the group agrees on it.
+//   claude   Claude answers (claude.js); needs AI_API_KEY, and AI_MODEL
+//            picks the model (default Claude Sonnet 5.5)
 //
 // AI_DAILY_LIMIT caps how many AI calls the whole server makes per day (UTC),
 // so a bug or a crowd of new accounts can't run up the bill. Default 300.
@@ -78,7 +79,14 @@ function createChatProvider(env = process.env) {
   }
 
   if (name === "fake") return withDailyLimit(createFakeProvider(), limit);
-  throw new Error(`AI_PROVIDER "${name}" isn't supported. Use "fake", or leave it empty to turn chat off.`);
+  if (name === "claude") {
+    // Loaded only when chosen, so "fake" and "off" never touch the SDK.
+    const { createClaudeProvider } = require("./claude");
+    const model = (env.AI_MODEL ?? "").trim() || undefined;
+    const apiKey = (env.AI_API_KEY ?? "").trim();
+    return withDailyLimit(createClaudeProvider({ apiKey, model }), limit);
+  }
+  throw new Error(`AI_PROVIDER "${name}" isn't supported. Use "claude" or "fake", or leave it empty to turn chat off.`);
 }
 
 module.exports = { createChatProvider, createFakeProvider, withDailyLimit, DailyLimitReached, DEFAULT_DAILY_LIMIT };
