@@ -64,8 +64,8 @@ async function start() {
   document.title = `${caseData.title} | Case Closed`;
 
   // Hard mode: the player uses the real browser's dev tools on the case site,
-  // so there's no toolkit and the grid closes up around it. Saving a clue in
-  // hard mode still needs a way to paste the code they found (not built yet).
+  // so there's no toolkit and the grid closes up around it. They hand in a
+  // code they found through the notebook's "Paste a code" box instead.
   const hard = run.mode === "hard";
   main.classList.toggle("play-main--hard", hard);
 
