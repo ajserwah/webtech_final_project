@@ -1,0 +1,85 @@
+/* Sign-in page. A quiet screen: one panel in focus, nothing else competing.
+   Layout and form fields only; every colour, radius and shadow is a token.
+   The design system has no input component, so fields follow its rules:
+   3px outlines, the button radius, mono labels, a 3px action focus ring. */
+
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ---------- Header ---------- */
+.account-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-7);
+  border-bottom: var(--border-hair) solid var(--line);
+}
+.account-header .cc-wordmark { min-height: 44px; box-sizing: border-box; }
+.account-header .cc-wordmark:focus-visible,
+.account-header .cc-link:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+
+/* ---------- Main ---------- */
+.account-main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-8) var(--space-5);
+}
+.account-loading { margin: 0; }
+
+.account-panel {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.account-panel p { margin: 0; }
+.account-who { font: var(--text-lead); }
+
+.account-modes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* ---------- Form ---------- */
+.account-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.account-field { display: flex; flex-direction: column; gap: var(--space-2); }
+.account-field[hidden] { display: none; }
+.account-label { color: var(--text-soft); }
+
+.account-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: var(--border-base) solid var(--text);
+  border-radius: var(--radius-button);
+  background: var(--ground);
+  color: var(--text);
+  font: var(--text-body);
+  font-family: var(--font-body);
+}
+.account-input:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+/* No error red in this system: a dashed outline plus the words below */
+.account-input[aria-invalid="true"] { border-style: dashed; }
+
+.account-field-error,
+.account-hint { font: var(--text-small); color: var(--text-soft); }
+.account-field-error:empty { display: none; }
+.account-hint[hidden] { display: none; }
+
+.account-message-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.account-message { color: var(--text); font-size: 16px; }
+.account-message:empty { display: none; }
+.account-message:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+.account-switch { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.account-switch[hidden] { display: none; }
+.account-switch:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.cc-btn:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+
+@media (max-width: 600px) {
+  .account-header { padding: var(--space-4); }
+  .account-main { padding: var(--space-6) var(--space-4); }
+}
