@@ -36,6 +36,10 @@ CREATE TABLE IF NOT EXISTS runs (
 
 CREATE INDEX IF NOT EXISTS runs_user_id_idx ON runs (user_id);
 
+-- How a closed run's score was made (base, hints, wrongAccusations,
+-- extraClues, timeBonus). Added after runs existed, so ALTER for old databases.
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS score_breakdown JSONB;
+
 CREATE TABLE IF NOT EXISTS found_clues (
   run_id   TEXT NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
   clue_id  TEXT NOT NULL,

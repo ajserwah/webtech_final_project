@@ -1,25 +1,16 @@
 // Accusation: name the culprit. Right suspect with every required clue pinned
-// on them closes the run with a score. Every attempt is recorded.
+// on them closes the run with a score (rule in engine/scoring.js). Every
+// attempt is recorded.
 const express = require("express");
 const db = require("../db/pool");
 const { ApiError } = require("./errors");
 const { validate } = require("./validate");
 const { requireUser } = require("./auth");
 const { findOwnRun } = require("./runs");
-const { hintCost, runClosed } = require("./hints");
+const { runClosed } = require("./hints");
+const { scoreRun, countExtraClues, runTargetMinutes } = require("../engine/scoring");
 
 const router = express.Router();
-
-const START_SCORE = 100;
-const WRONG_ACCUSATION_PENALTY = 10;
-
-// PLACEHOLDER until the group decides on scoring: start at 100, take off what
-// each hint already used cost (hintCost from hints.js), take off 10 for each
-// earlier wrong accusation, never below 0. noProof attempts cost nothing.
-function scoreRun({ hintLevels, wrongAccusations }) {
-  const hintTotal = hintLevels.reduce((sum, level) => sum + hintCost(level), 0);
-  return Math.max(0, START_SCORE - hintTotal - WRONG_ACCUSATION_PENALTY * wrongAccusations);
-}
 
 // correct: the culprit, with every required clue linked to them on the board.
 // noProof: the culprit, but some required clue isn't linked to them yet.
@@ -55,7 +46,12 @@ router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
   let body;
   try {
     await client.query("BEGIN");
-    const locked = await client.query("SELECT status FROM runs WHERE id = $1 FOR UPDATE", [run.id]);
+    // elapsed uses the database clock: now() is fixed for the whole
+    // transaction, so it matches the closed_at written below.
+    const locked = await client.query(
+      "SELECT status, extract(epoch FROM now() - started_at)::float8 AS elapsed FROM runs WHERE id = $1 FOR UPDATE",
+      [run.id],
+    );
     if (locked.rows[0]?.status !== "active") throw runClosed();
 
     const linked = await client.query(
@@ -73,16 +69,21 @@ router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
         "SELECT count(*)::int AS count FROM accusations WHERE run_id = $1 AND result = 'wrong'",
         [run.id],
       );
-      const score = scoreRun({
+      const found = await client.query("SELECT clue_id FROM found_clues WHERE run_id = $1", [run.id]);
+      const { score, scoreBreakdown } = scoreRun({
         hintLevels: hints.rows.map((row) => row.level),
         wrongAccusations: wrong.rows[0].count,
+        extraClues: countExtraClues(found.rows.map((row) => row.clue_id), secret.requiredClues),
+        targetMinutes: runTargetMinutes(run.mode, loaded.public.label),
+        elapsedSeconds: locked.rows[0].elapsed,
       });
       const closed = await client.query(
-        "UPDATE runs SET status = 'closed', closed_at = now(), score = $2 WHERE id = $1 AND status = 'active'",
-        [run.id, score],
+        "UPDATE runs SET status = 'closed', closed_at = now(), score = $2, score_breakdown = $3 WHERE id = $1 AND status = 'active'",
+        [run.id, score, JSON.stringify(scoreBreakdown)],
       );
       if (closed.rowCount !== 1) throw runClosed();
       body.score = score;
+      body.scoreBreakdown = scoreBreakdown;
       body.lessonCard = { title: secret.lessonCard.title, parts: [...secret.lessonCard.parts] };
     }
 
@@ -101,4 +102,4 @@ router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
   res.json(body);
 });
 
-module.exports = { router, scoreRun, judge, accusationLine };
+module.exports = { router, judge, accusationLine };
