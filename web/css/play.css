@@ -28,6 +28,7 @@ body { margin: 0; min-height: 100vh; }
     "ama  toolkit"
     "site toolkit"
     "site notebook"
+    "board chat"
     "board accuse";
   gap: var(--space-6);
   padding: var(--space-6) var(--space-7) var(--space-8);
@@ -39,21 +40,28 @@ body { margin: 0; min-height: 100vh; }
 .play-main > [data-piece="ama"] { grid-area: ama; }
 .play-main > [data-piece="crime-board"] { grid-area: board; }
 .play-main > [data-piece="accusation-panel"] { grid-area: accuse; }
-/* Hard mode has no toolkit (the player uses real dev tools), so close up the gap */
+/* Suspect chat sits beside the crime board, just before the accusation:
+   question them, then name one */
+.play-main > [data-piece="suspect-chat"] { grid-area: chat; }
+/* Hard mode has no toolkit (the player uses real dev tools), so close up the
+   gap. Chat stays: it's questions, not dev tools. */
 .play-main--hard {
   grid-template-areas:
     "ama   notebook"
     "site  site"
+    "board chat"
     "board accuse";
 }
 
 @media (max-width: 960px) {
   .play-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "ama" "site" "toolkit" "notebook" "board" "accuse";
+    grid-template-areas: "ama" "site" "toolkit" "notebook" "chat" "board" "accuse";
     padding: var(--space-5) var(--space-4) var(--space-7);
   }
-  .play-main--hard { grid-template-areas: "ama" "site" "notebook" "board" "accuse"; }
+  .play-main--hard { grid-template-areas: "ama" "site" "notebook" "chat" "board" "accuse"; }
+  /* One column: keep the conversation short enough to see the question box */
+  .play-main .chat__log { max-height: 320px; }
   .play-header { padding: var(--space-4); }
 }
 

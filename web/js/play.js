@@ -19,6 +19,7 @@ import { mount as mountAma } from "/js/pieces/ama.js";
 import { mount as mountCrimeBoard } from "/js/pieces/crime-board.js";
 import { mount as mountAccusationPanel } from "/js/pieces/accusation-panel.js";
 import { mount as mountCaseClosed } from "/js/pieces/case-closed.js";
+import { mount as mountSuspectChat } from "/js/pieces/suspect-chat.js";
 
 const FAKE_RUN_ID = "r_8f3k2q"; // runId in fixtures/runs.get.ok.json
 
@@ -74,6 +75,8 @@ async function start() {
     ...(hard ? {} : { toolkit: slot("toolkit") }),
     ama: slot("ama"),
     notebook: slot("notebook"),
+    // Chat stays in every mode: it's questions, not dev tools
+    "suspect-chat": slot("suspect-chat"),
     "crime-board": slot("crime-board"),
     "accusation-panel": slot("accusation-panel"),
   };
@@ -89,6 +92,12 @@ async function start() {
   mountAma(pieces.ama, context);
   mountCrimeBoard(pieces["crime-board"], context);
   mountAccusationPanel(pieces["accusation-panel"], context);
+  // Suspects in script order: that order sets each suspect's colour
+  mountSuspectChat(pieces["suspect-chat"], {
+    runId: run.runId,
+    suspects: caseData.suspects ?? [],
+    closed: run.status === "closed",
+  });
   mountCaseClosed($('[data-piece="case-closed"]'), { ...context, casesHref });
   mountBrowserFrame(pieces["browser-frame"], context);
 }
