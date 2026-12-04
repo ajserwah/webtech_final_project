@@ -4,6 +4,7 @@
 
 import { el, clear } from "/js/lib/dom.js";
 import { startRun } from "/js/lib/api.js";
+import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
 
 // Story is the only mode the play screen supports for now. Timed and Hard
 // stay visible (disabled) so players see what's coming; mode is still passed
@@ -65,6 +66,7 @@ export function mount(root, { caseData }) {
       const { runId } = await startRun(caseData.id, mode);
       location.assign(playUrl(runId));
     } catch (problem) {
+      if (isSignedOut(problem)) return sendToSignIn({ keepThisPage: true }); // Back returns to this case file
       message.textContent = problem.code === "network"
         ? "Can't reach the server."
         : `Couldn't start the case. ${problem.message}`;
