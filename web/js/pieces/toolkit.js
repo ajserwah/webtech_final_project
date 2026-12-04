@@ -7,7 +7,7 @@
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
-import { getSource, saveClue } from "/js/lib/api.js";
+import { getSource, getSourceByPath, saveClue } from "/js/lib/api.js";
 import { isConnected, request, send as tellPage } from "/js/lib/reporter.js";
 
 // Every tool the engine knows, in the order players unlock them.
@@ -23,7 +23,8 @@ const TOOLS = [
 export function mount(root, { run, caseData }) {
   const available = new Set(caseData.tools ?? []);
   let tool = "source";
-  let pageId = null;
+  let pageId = null; // null for a page the case doesn't list
+  let pagePath = null; // the case path the frame shows, e.g. "/members"
   let selected = null; // { kind: "line", line, text } or { kind: "node", nodeId, label, text }
   let loadToken = 0;
   let saving = false; // a save is waiting on the server
@@ -62,7 +63,8 @@ export function mount(root, { run, caseData }) {
   eyebrow.textContent = `${available.size} of ${TOOLS.length} tools`;
 
   on("pageOpened", (detail) => {
-    pageId = detail.pageId;
+    pageId = detail.pageId ?? null;
+    pagePath = detail.path ?? null;
     select(null);
     if (tool === "source") loadSource();
     if (tool === "inspector") loadInspector();
@@ -79,13 +81,26 @@ export function mount(root, { run, caseData }) {
     else clear(view).append(el("p", { class: "play-message" }, "This tool isn't built yet."));
   }
 
+  // The exact HTML of the page the frame shows: by id for a listed page, by
+  // its address for one the player reached inside the site (unlisted pages
+  // included). The reply names the page, so saves and selections know it too.
+  async function fetchSource() {
+    const askedFor = pagePath;
+    const source = pageId
+      ? await getSource(run.runId, pageId)
+      : await getSourceByPath(run.runId, pagePath);
+    // Only if the frame is still on that page (a slow reply mustn't rename a newer one)
+    if (!pageId && pagePath === askedFor && source?.pageId) pageId = source.pageId;
+    return source;
+  }
+
   async function loadSource() {
-    if (!pageId) return;
+    if (!pageId && !pagePath) return;
     const mine = ++loadToken;
     clear(view).append(el("p", { class: "cc-eyebrow", role: "status" }, "Loading page source…"));
     message.textContent = "";
     try {
-      const source = await getSource(run.runId, pageId);
+      const source = await fetchSource();
       if (mine !== loadToken) return; // the player moved on while this loaded
       clear(view).append(codeView(source.html));
     } catch (error) {
@@ -200,7 +215,7 @@ export function mount(root, { run, caseData }) {
   // ---------- Element inspector ----------
 
   async function loadInspector() {
-    if (!pageId) return;
+    if (!pageId && !pagePath) return;
     const mine = ++loadToken;
     clear(view).append(el("p", { class: "cc-eyebrow", role: "status" }, "Reading the page…"));
     message.textContent = "";
@@ -212,7 +227,7 @@ export function mount(root, { run, caseData }) {
       } else {
         // No live page (faking, or the run has no case site): build the tree
         // from the page source instead, and say so
-        const source = await getSource(run.runId, pageId);
+        const source = await fetchSource();
         tree = treeFromHtml(source.html);
         fromSource = true;
       }
