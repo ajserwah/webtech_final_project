@@ -79,9 +79,12 @@ test("case list, case file and the unlock rule", { skip: SKIP_DB }, async (t) =>
   await t.test("the open case file matches the fixture and holds no secrets", async () => {
     const res = await player.call("GET", "/cases/_test");
     assert.strictEqual(res.status, 200);
-    // The stub case has no content notes, so compare that array's type, not its items.
+    // The stub case has no content notes and Case 1 (the fixture) has no
+    // witnesses, so compare those arrays' types, not their items.
     assert.ok(Array.isArray(res.body.contentNotes));
-    const withNotes = (body) => shape({ ...body, contentNotes: ["note"] });
+    assert.ok(Array.isArray(fixture("cases.get.ok").witnesses));
+    const witness = { name: "", role: "", statement: "" };
+    const withNotes = (body) => shape({ ...body, contentNotes: ["note"], witnesses: [witness] });
     assert.deepStrictEqual(withNotes(res.body), withNotes(fixture("cases.get.ok")));
     assert.deepStrictEqual(res.body, cases.get("_test").public);
     const text = JSON.stringify(res.body);

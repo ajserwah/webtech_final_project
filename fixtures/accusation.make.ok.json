@@ -1,9 +1,12 @@
 {
   "result": "correct",
-  "line": "Case closed. (Placeholder until Case 1's script is final.)",
+  "line": "Case closed. Selina, you said you never used CampusGist and that you were in the library. The page's own code says otherwise. You will answer to Student Affairs. Solving it does not undo what Caitlin went through. If something like this happens to you or a friend, do not hide it. Screenshot it, report it, and tell someone you trust. Come and read the lesson card, then I will see you on Case 2.",
   "score": 100,
   "lessonCard": {
-    "title": "Placeholder lesson card",
-    "parts": [ "Placeholder part one.", "Placeholder part two." ]
+    "title": "What you can't see on a page can still be in the page.",
+    "parts": [
+      "How web pages work\n\nA web page is a text file written in HTML. Your browser reads it and draws what you see.\n\nA comment is a note inside the HTML that starts with <!-- and ends with -->. The browser never shows it, but anyone can read it by opening the page source.\n\nAn element can be hidden with a rule like display:none or with the hidden attribute. It disappears from the screen but stays in the code, and the Element Inspector can still find it.\n\nAn image's alt text describes the picture for people who can't see it. It isn't shown on screen, but it is in the code for anyone to read.\n\nHow you used it: C1 and C5 were comments found in the page source. C2, C4 and C6 were hidden elements found with the Inspector. C3 was the alt text on a profile picture.\n\nFor future developers: never put passwords, names or private notes in comments, hidden elements or alt text. Anyone who visits the page can read them.",
+      "If this happens to you\n\nSave evidence. Take a screenshot that shows the post and the date and time.\n\nDo not reply to the bully or share the post further.\n\nReport it to the platform using its report button.\n\nTell someone you trust, such as a friend, family member or the Student Affairs Office.\n\nSupport the person targeted. Check in with them privately and do not repeat the gossip."
+    ]
   }
 }
