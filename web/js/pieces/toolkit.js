@@ -2,12 +2,14 @@
 // Page source shows the exact HTML the server sent this player for the open
 // page. The Element inspector shows the live page as a tree from reporter.js
 // (hidden parts marked), and highlights the element the player picks. The
-// player selects a line or an element and saves it; the server decides
-// whether its token is evidence.
+// Cookie jar lists the cookies the open page sets, with the expiry a browser
+// never shows a page (so it asks the API). The player selects a line, an
+// element or a cookie and saves it; the server decides whether its token is
+// evidence.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
-import { getSource, getSourceByPath, saveClue } from "/js/lib/api.js";
+import { getCookies, getSource, getSourceByPath, saveClue } from "/js/lib/api.js";
 import { isConnected, request, send as tellPage } from "/js/lib/reporter.js";
 
 // Every tool the engine knows, in the order players unlock them.
@@ -25,7 +27,9 @@ export function mount(root, { run, caseData }) {
   let tool = "source";
   let pageId = null; // null for a page the case doesn't list
   let pagePath = null; // the case path the frame shows, e.g. "/members"
-  let selected = null; // { kind: "line", line, text } or { kind: "node", nodeId, label, text }
+  // { kind: "line", line, text }, { kind: "node", nodeId, label, text }
+  // or { kind: "cookie", index, name, text }
+  let selected = null;
   let loadToken = 0;
   let saving = false; // a save is waiting on the server
   let closed = run.status === "closed"; // nothing left to save once the case is closed
@@ -68,6 +72,7 @@ export function mount(root, { run, caseData }) {
     select(null);
     if (tool === "source") loadSource();
     if (tool === "inspector") loadInspector();
+    if (tool === "cookies") loadCookies();
   });
 
   function switchTool(id) {
@@ -78,6 +83,7 @@ export function mount(root, { run, caseData }) {
     message.textContent = "";
     if (id === "source") loadSource();
     else if (id === "inspector") loadInspector();
+    else if (id === "cookies") loadCookies();
     else clear(view).append(el("p", { class: "play-message" }, "This tool isn't built yet."));
   }
 
@@ -122,7 +128,7 @@ export function mount(root, { run, caseData }) {
         type: "button",
         "aria-pressed": "false",
         "aria-label": `Line ${number}: ${text.trim() || "blank"}`,
-        onClick: () => select({ line: number, text }, buttons),
+        onClick: () => select({ kind: "line", line: number, text }),
       },
         el("span", { class: "cc-code__num", "aria-hidden": "true" }, number),
         el("span", { class: "cc-code__text", dataset: { indent }, "aria-hidden": "true" }, highlight(text.trim())),
@@ -130,6 +136,7 @@ export function mount(root, { run, caseData }) {
     });
     view.lines = buttons;
     view.nodes = null;
+    view.cookies = null;
     return el("div", { class: "cc-code", role: "group", "aria-label": "Page source" }, buttons);
   }
 
@@ -146,6 +153,11 @@ export function mount(root, { run, caseData }) {
       button.classList.toggle("play-node--selected", on);
       button.setAttribute("aria-pressed", String(on));
     }
+    (view.cookies ?? []).forEach((button, i) => {
+      const on = choice?.kind === "cookie" && i === choice.index;
+      button.classList.toggle("play-cookie--selected", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
     // The page outlines the picked element (and clears it otherwise)
     if (isConnected()) tellPage({ type: "highlight", nodeId: choice?.kind === "node" ? choice.nodeId : null });
     updateSave();
@@ -155,11 +167,14 @@ export function mount(root, { run, caseData }) {
       pageId,
       line: choice?.kind === "line" ? choice.line : null,
       element: choice?.kind === "node" ? choice.label : null,
+      cookie: choice?.kind === "cookie" ? choice.name : null,
     });
   }
 
   function describeChoice(choice) {
-    return choice.kind === "line" ? `Line ${choice.line}` : choice.label;
+    if (choice.kind === "line") return `Line ${choice.line}`;
+    if (choice.kind === "cookie") return `The ${choice.name} cookie`;
+    return choice.label;
   }
 
   function updateSave() {
@@ -170,14 +185,16 @@ export function mount(root, { run, caseData }) {
     if (!selected || saving || closed) return;
     const token = findToken(selected.text);
     if (!token) {
-      message.textContent = selected.kind === "line"
-        ? `Line ${selected.line} has nothing the server can check. Look for a line with a code or reference in it.`
-        : "That element has nothing the server can check. Look for one with a code or reference in it.";
+      message.textContent = {
+        line: `Line ${selected.line} has nothing the server can check. Look for a line with a code or reference in it.`,
+        node: "That element has nothing the server can check. Look for one with a code or reference in it.",
+        cookie: `The ${selected.name} cookie has nothing the server can check. Look for a cookie with a code or reference in it.`,
+      }[selected.kind];
       return;
     }
     // What's being saved: the player may select something else (or open
     // another page) while this waits, and the replies must talk about this one
-    const sent = { pageId, kind: selected.kind, line: selected.line, nodeId: selected.nodeId, label: describeChoice(selected) };
+    const sent = { pageId, kind: selected.kind, line: selected.line, nodeId: selected.nodeId, index: selected.index, label: describeChoice(selected) };
     saving = true;
     updateSave();
     message.textContent = "";
@@ -190,9 +207,14 @@ export function mount(root, { run, caseData }) {
       keepFocus(sent);
     } catch (error) {
       saving = false;
-      updateSave();
-      message.textContent = error.code === "notEvidence"
-        ? (sent.kind === "line" ? `Line ${sent.line} isn't evidence. Try another line.` : `${sent.label} isn't evidence. Try another element.`)
+      const refused = error.code === "notEvidence";
+      // A refused choice is let go, like a saved one, so the notebook stops
+      // waiting for it (select() announces the empty selection). Not if the
+      // player picked something else while the save was out.
+      if (refused && selected && sameChoice(selected, sent) && pageId === sent.pageId) select(null);
+      else updateSave();
+      message.textContent = refused
+        ? `${sent.label} isn't evidence. Try another ${{ line: "line", node: "element", cookie: "cookie" }[sent.kind]}.`
         : `Couldn't save that. ${error.message}`;
       keepFocus(sent);
     }
@@ -206,10 +228,79 @@ export function mount(root, { run, caseData }) {
     if (!saveButton.disabled) saveButton.focus();
     else if (pageId === sent.pageId && tool === "source" && sent.kind === "line") view.lines?.[sent.line - 1]?.focus();
     else if (pageId === sent.pageId && tool === "inspector" && sent.kind === "node") view.nodes?.get(sent.nodeId)?.focus();
+    else if (pageId === sent.pageId && tool === "cookies" && sent.kind === "cookie") view.cookies?.[sent.index]?.focus();
   }
 
   function sameChoice(a, b) {
-    return a.kind === b.kind && (a.kind === "line" ? a.line === b.line : a.nodeId === b.nodeId);
+    if (a.kind !== b.kind) return false;
+    if (a.kind === "line") return a.line === b.line;
+    if (a.kind === "cookie") return a.index === b.index;
+    return a.nodeId === b.nodeId;
+  }
+
+  // ---------- Cookie jar ----------
+
+  // Always by address: the API matches it the way the case site did, and an
+  // unlisted page (a door session like /session?id=4) has no id here yet.
+  async function loadCookies() {
+    if (!pagePath) return;
+    const mine = ++loadToken;
+    const askedFor = pagePath;
+    clear(view).append(el("p", { class: "cc-eyebrow", role: "status" }, "Opening the cookie jar…"));
+    message.textContent = "";
+    try {
+      const jar = await getCookies(run.runId, askedFor);
+      if (mine !== loadToken) return; // the player moved on while this loaded
+      // The reply names the page, so saves know it too (as with the source)
+      if (!pageId && pagePath === askedFor && jar?.pageId) pageId = jar.pageId;
+      clear(view).append(cookieView(jar?.cookies ?? []));
+    } catch (error) {
+      if (mine !== loadToken) return;
+      const why = error.code === "noPage"
+        ? "This page isn't part of the case, so it has no cookies to read."
+        : error.message;
+      clear(view).append(
+        el("p", { class: "play-message" }, `Couldn't open the cookie jar. ${why}`),
+        el("button", { class: "cc-btn", type: "button", onClick: loadCookies }, "↻ Try again"),
+      );
+    }
+  }
+
+  function cookieView(cookies) {
+    view.lines = null;
+    view.nodes = null;
+    view.cookies = cookies.map((cookie, index) => {
+      const name = String(cookie.name ?? "");
+      const value = String(cookie.value ?? "");
+      const expiry = expiryWords(cookie.expires);
+      const path = `Path ${cookie.path ?? "/"}`;
+      return el("button", {
+        class: "play-cookie",
+        type: "button",
+        "aria-pressed": "false",
+        "aria-label": `${name} = ${value}. ${expiry}. ${path}`,
+        onClick: () => select({ kind: "cookie", index, name, text: value }),
+      },
+        el("span", { class: "play-cookie__pair", "aria-hidden": "true" },
+          el("span", { class: "cc-code__tag" }, name),
+          " = ",
+          el("span", { class: "play-cookie__value" }, value),
+        ),
+        el("span", { class: "play-cookie__meta", "aria-hidden": "true" },
+          el("span", {}, expiry),
+          el("span", {}, path),
+        ),
+      );
+    });
+    return el("div", { class: "play-cookies" },
+      el("div", { class: "play-inspector__bar" },
+        el("span", { class: "cc-eyebrow" }, "Cookies this page sets"),
+        el("button", { class: "cc-btn play-inspector__refresh", type: "button", onClick: loadCookies }, "↻ Refresh"),
+      ),
+      cookies.length
+        ? el("div", { class: "cc-code play-cookies__list", role: "group", "aria-label": "Cookies" }, view.cookies)
+        : el("p", { class: "play-message" }, "This page sets no cookies."),
+    );
   }
 
   // ---------- Element inspector ----------
@@ -245,6 +336,7 @@ export function mount(root, { run, caseData }) {
   function inspectorView(tree, fromSource) {
     view.nodes = new Map();
     view.lines = null;
+    view.cookies = null;
     const note = fromSource
       ? el("p", { class: "play-inspector__note" }, "Built from the page source, because the live page isn't connected. Elements hidden by the page's own CSS may not be marked.")
       : null;
@@ -314,6 +406,21 @@ export function mount(root, { run, caseData }) {
 function findToken(text) {
   const candidates = text.match(/(?<![A-Za-z0-9])[2-9A-HJKMNP-Z]{8}(?![A-Za-z0-9])/g) ?? [];
   return candidates.find((word) => /[0-9]/.test(word)) ?? candidates[0] ?? null;
+}
+
+// A cookie's expiry in words, on the story's own clock: the case writes it
+// in UTC, so it's read in UTC, never in the player's time zone.
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function expiryWords(iso) {
+  if (iso === null || iso === undefined) return "Session cookie (no expiry)";
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return `Expires ${iso}`;
+  const hours = at.getUTCHours();
+  const minutes = String(at.getUTCMinutes()).padStart(2, "0");
+  const clock = `${hours % 12 || 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`;
+  return `Expires ${DAYS[at.getUTCDay()]} ${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]} ${at.getUTCFullYear()}, ${clock}`;
 }
 
 // Tag names in code-tag colour; comments and text stay plain.
