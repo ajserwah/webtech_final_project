@@ -11,11 +11,13 @@
 // A call whose fixture doesn't exist yet throws ApiError "noFixture".
 
 export class ApiError extends Error {
-  constructor(code, message, status = null) {
+  // retryAfter: seconds to wait, when the server sent Retry-After (429s)
+  constructor(code, message, status = null, retryAfter = null) {
     super(message);
     this.name = "ApiError";
     this.code = code;
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -45,10 +47,12 @@ async function fromServer(method, path, body) {
 
   if (!response.ok) {
     const error = data?.error ?? {};
+    const retryAfter = Number(response.headers.get("Retry-After"));
     throw new ApiError(
       error.code ?? "unknown",
       error.message ?? "Something went wrong. Try again.",
       response.status,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
     );
   }
   return data;

@@ -8,7 +8,10 @@
 // the page changes itself). The reporter says where the page is now (ready on
 // every load, navigated for in-page changes); when that isn't the page the
 // frame last opened, the tabs and address bar follow it and pageOpened is
-// announced again, with pageId null for a page the case doesn't list.
+// announced again, with pageId null for a page the case doesn't list. An
+// address is a listed page when its path and query match the page's, the
+// query in any order (as the server matches pages). Another query on a
+// listed path still lights that path's tab, but sends no page id.
 //
 // In cases with the "url" tool the address bar is the URL reader: the player
 // can edit the address and press Enter (or Go) to open any path on this run's
@@ -18,6 +21,7 @@
 import { el, clear } from "/js/lib/dom.js";
 import { emit } from "/js/lib/events.js";
 import { connect, pageChanging, onReporter } from "/js/lib/reporter.js";
+import { matchPage } from "/js/lib/page-match.js";
 
 export function mount(root, { run, caseData }) {
   const pages = caseData.pages ?? [];
@@ -79,11 +83,12 @@ export function mount(root, { run, caseData }) {
   function followed(path) {
     if (typeof path !== "string" || !path.startsWith("/") || path === shownPath) return;
     shownPath = path;
-    // The page id only for an exact match. Any other address (a query the
-    // case doesn't list, an unlisted page) goes to the source tab by address,
-    // so the server picks the page the same way the case site did.
-    const exact = pages.find((page) => page.path === path) ?? null;
-    current = exact ?? pages.find((page) => page.path === path.split("?")[0]) ?? null;
+    // The page id only when the address is that page (same path, same query
+    // in any order). Any other address (a query the case doesn't list, an
+    // unlisted page) goes to the source tab by address, so the server picks
+    // the page the same way the case site did.
+    const { page, exact } = matchPage(pages, path);
+    current = page;
     markTab(current); // the nearest listed page keeps its tab lit
     showAddress(path);
     emit("pageOpened", { pageId: exact?.id ?? null, path });

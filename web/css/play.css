@@ -168,6 +168,19 @@ body { margin: 0; min-height: 100vh; }
 /* ---------- Notebook ---------- */
 .play-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 
+/* Hard mode's "Paste a code" box. The design system has no text field, so
+   this follows the chat box's stand-in: ink outline, sunk ground, action ring. */
+.play-paste { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-5); }
+.play-paste__help { margin: 0; font: var(--text-small); color: var(--text-soft); }
+.play-paste__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.play-paste__field { flex: 1 1 180px; min-width: 0; box-sizing: border-box; min-height: 46px; padding: 0 var(--space-4); border: var(--border-base) solid var(--text); border-radius: var(--radius-button); background: var(--ground); color: var(--text); font-family: var(--font-mono); font-size: 16px; font-variant-ligatures: none; }
+.play-paste__field:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+.play-paste__field:disabled { border-style: dashed; border-color: var(--text-faint); cursor: not-allowed; }
+.play-paste__go { flex: none; }
+.play-paste__message { margin: 0; font-size: 16px; color: var(--text); }
+.play-paste__message:empty { display: none; }
+.play-paste__message:focus { outline: none; }
+
 /* ---------- Ama ---------- */
 .play-ama__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
 .play-ama__head .cc-eyebrow { color: var(--ink-muted); }
