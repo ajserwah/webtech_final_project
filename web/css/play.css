@@ -20,6 +20,18 @@ body { margin: 0; min-height: 100vh; }
 .play-header .cc-wordmark:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
 .play-header__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
+/* ---------- Case clock (timed runs) ---------- */
+/* Same pill as the clue counter. Over target it goes quiet (muted, dashed)
+   with a plain note beside it: going over isn't failing, so no red. */
+.play-clock-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.play-clock__time { font-variant-numeric: tabular-nums; }
+.play-clock--over { border-style: dashed; border-color: var(--text-muted); color: var(--text-soft); }
+.play-clock--stopped .play-clock__elapsed { color: var(--action); }
+.play-clock__note { font: var(--text-small); color: var(--text-soft); }
+.play-clock__note:empty { display: none; }
+/* Read by screen readers, not shown */
+.play-clock__hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
 /* ---------- Main grid ---------- */
 .play-main {
   display: grid;
@@ -191,6 +203,12 @@ body { margin: 0; min-height: 100vh; }
 .play-closed__case { margin: 0; font: var(--text-title); letter-spacing: -.03em; }
 .play-closed__score { display: flex; align-items: baseline; gap: var(--space-3); }
 .play-closed__points { font: var(--text-data); font-size: 28px; }
+/* Score breakdown: plain label / value lines under the score */
+.play-closed__score-slot { display: flex; flex-direction: column; gap: var(--space-3); }
+.play-closed__breakdown { display: grid; gap: var(--space-1); min-width: 220px; margin: 0; padding: var(--space-3) 0 0; border-top: var(--border-hair) solid var(--ink-muted); font: var(--text-small); color: var(--ink-2); }
+.play-closed__line { display: flex; justify-content: space-between; gap: var(--space-6); }
+.play-closed__line dt { margin: 0; }
+.play-closed__line dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
 .play-closed__lesson { box-sizing: border-box; width: 100%; padding: var(--space-4) var(--space-5); border-radius: var(--radius-row); background: var(--sunk); color: var(--ink-2); }
 .play-closed__part + .play-closed__part { margin-top: var(--space-5); }
 .play-closed__part-title { margin: 0 0 var(--space-2); font: var(--text-body); font-weight: 700; color: var(--ink); }

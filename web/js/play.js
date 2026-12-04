@@ -10,6 +10,7 @@ import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
 import { el, clear, $ } from "/js/lib/dom.js";
 
 import { mount as mountCaseHeader } from "/js/pieces/case-header.js";
+import { mount as mountCaseClock } from "/js/pieces/case-clock.js";
 import { mount as mountClueCounter } from "/js/pieces/clue-counter.js";
 import { mount as mountHintButton } from "/js/pieces/hint-button.js";
 import { mount as mountBrowserFrame } from "/js/pieces/browser-frame.js";
@@ -84,6 +85,7 @@ async function start() {
 
   const context = { run, caseData };
   mountCaseHeader($('[data-piece="case-header"]'), context);
+  mountCaseClock($('[data-piece="case-clock"]'), context);
   mountClueCounter($('[data-piece="clue-counter"]'), context);
   mountHintButton($('[data-piece="hint-button"]'), context);
   // Listeners first, so they hear the first pageOpened from the browser frame
