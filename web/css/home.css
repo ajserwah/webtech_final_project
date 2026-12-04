@@ -1,0 +1,80 @@
+/* Home screen. A loud screen: wordmark, big type, one sticker, Ama, and the
+   pixel scene along the bottom. Layout only; every colour, radius and shadow
+   comes from tokens.css and components.css. */
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden; /* the tilted sticker must never cause sideways scroll */
+}
+
+/* ---------- Header ---------- */
+.home-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-7);
+}
+.home-header .cc-wordmark { box-sizing: border-box; min-height: 44px; }
+.home-header .cc-wordmark:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+/* Who is signed in: "Sign in", or the player's name and Account */
+.home-header__account { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.home-account__name { color: var(--text-soft); }
+.home-account__name strong { color: var(--text); }
+.home-header__account .cc-btn:focus-visible,
+.home-header__account .cc-link:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+.home-header__account:empty { display: none; }
+
+/* ---------- Hero and Ama ---------- */
+.home-main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-7) var(--space-8);
+  padding: var(--space-7) var(--space-7) var(--space-8);
+}
+
+.home-hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); min-width: 0; }
+.home-hero .cc-eyebrow { margin: 0; }
+.home-hero__title {
+  margin: 0;
+  max-width: 11ch;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(52px, 9vw, 96px);
+  line-height: .92;
+  letter-spacing: -.045em;
+  overflow-wrap: break-word;
+}
+.home-hero__lead { margin: 0; max-width: 34em; font: var(--text-lead); color: var(--text-soft); }
+
+.home-hero__action { position: relative; display: inline-flex; margin-top: var(--space-6); }
+.home-sticker { top: -20px; right: -14px; }
+
+.home-ama__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.home-ama__head .cc-eyebrow { color: var(--ink-muted); }
+
+/* ---------- Pixel scene ---------- */
+.home-scene { margin-top: auto; }
+.home-scene .cc-scene { height: clamp(200px, 30vw, 400px); }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 960px) {
+  .home-main { grid-template-columns: minmax(0, 1fr); padding: var(--space-6) var(--space-7) var(--space-7); }
+}
+
+@media (max-width: 600px) {
+  .home-header { padding: var(--space-4); }
+  .home-main { padding: var(--space-5) var(--space-4) var(--space-6); gap: var(--space-6); }
+  .home-hero__lead { font-size: 19px; }
+  .home-sticker { right: -6px; }
+}

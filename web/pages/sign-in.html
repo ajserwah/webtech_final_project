@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in | Case Closed</title>
+    <meta name="description" content="Sign in to Case Closed, or create an account to save your cases.">
+
+    <!-- Design system first (components.css also loads the fonts), then this page -->
+    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/sign-in.css">
+</head>
+<body class="cc-surface">
+
+    <header class="account-header">
+        <a class="cc-wordmark" href="/">CASE CLOSED</a>
+        <a class="cc-link" href="/">← Home</a>
+    </header>
+
+    <!-- sign-in.js checks who is signed in, then shows the form or the signed-in panel -->
+    <main class="account-main" id="account-main">
+        <p class="account-loading cc-eyebrow" role="status">Checking your account…</p>
+    </main>
+
+    <script type="module" src="/js/sign-in.js"></script>
+</body>
+</html>

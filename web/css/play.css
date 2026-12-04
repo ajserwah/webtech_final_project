@@ -1,0 +1,201 @@
+/* Play screen. The quiet screen: no scene, no hero card, one panel in focus.
+   Layout only; every colour, radius and shadow comes from tokens.css. */
+
+body { margin: 0; min-height: 100vh; }
+
+/* cc-btn and friends set display, which would beat the hidden attribute */
+[hidden] { display: none !important; }
+
+/* ---------- Header ---------- */
+.play-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5) var(--space-7);
+  border-bottom: var(--border-hair) solid var(--line);
+}
+.play-header__case { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.play-header .cc-wordmark { box-sizing: border-box; min-height: 44px; }
+.play-header .cc-wordmark:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+.play-header__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* ---------- Main grid ---------- */
+.play-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-areas:
+    "ama  toolkit"
+    "site toolkit"
+    "site notebook"
+    "board accuse";
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-7) var(--space-8);
+  align-items: start;
+}
+.play-main > [data-piece="browser-frame"] { grid-area: site; }
+.play-main > [data-piece="toolkit"] { grid-area: toolkit; }
+.play-main > [data-piece="notebook"] { grid-area: notebook; }
+.play-main > [data-piece="ama"] { grid-area: ama; }
+.play-main > [data-piece="crime-board"] { grid-area: board; }
+.play-main > [data-piece="accusation-panel"] { grid-area: accuse; }
+/* Hard mode has no toolkit (the player uses real dev tools), so close up the gap */
+.play-main--hard {
+  grid-template-areas:
+    "ama   notebook"
+    "site  site"
+    "board accuse";
+}
+
+@media (max-width: 960px) {
+  .play-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "ama" "site" "toolkit" "notebook" "board" "accuse";
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+  .play-main--hard { grid-template-areas: "ama" "site" "notebook" "board" "accuse"; }
+  .play-header { padding: var(--space-4); }
+}
+
+.play-loading, .play-error { grid-column: 1 / -1; margin: 0; }
+.play-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); max-width: 560px; }
+.play-error p { margin: 0; }
+
+/* Panel heading row: title on the left, eyebrow with counts on the right */
+.play-panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-4); }
+
+/* Plain-words status line inside a panel (errors, "nothing found") */
+.play-message { margin: var(--space-3) 0 0; color: var(--text); font-size: 16px; }
+.play-message:empty { display: none; }
+
+/* ---------- Browser frame ---------- */
+.play-frame__site { display: block; width: 100%; height: 560px; border: 0; }
+.cc-browser__tab:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+.play-frame__missing { margin: 0; padding: var(--space-6); }
+@media (max-width: 960px) { .play-frame__site { height: 420px; } }
+
+/* ---------- Toolkit ---------- */
+.play-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+/* Ligatures off: JetBrains Mono draws <!-- as an arrow, and players must see the real characters */
+.play-toolkit .cc-code { max-height: 440px; overflow: auto; font-variant-ligatures: none; }
+.play-toolkit__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-5); }
+.play-toolkit__selection { font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); }
+
+/* Code lines are buttons so a line can be selected with mouse or keyboard.
+   :where() keeps this reset weaker than cc-code__line--clue's highlight. */
+:where(.play-line) {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.play-line:hover:not(.cc-code__line--clue) { background: var(--panel); }
+.play-line:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
+
+/* ---------- Element inspector ---------- */
+.play-inspector__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.play-inspector__refresh { min-height: 44px; }
+.play-inspector__note { margin: 0 0 var(--space-3); font: var(--text-small); color: var(--text-soft); }
+.play-toolkit .play-inspector__tree { max-height: 440px; overflow: auto; margin: 0; padding: 10px var(--space-3); list-style: none; font-variant-ligatures: none; }
+.play-node__children { margin: 0; padding: 0 0 0 18px; list-style: none; }
+.play-node__children[hidden] { display: none; }
+.play-node__row { display: flex; align-items: flex-start; gap: 4px; }
+.play-node__spacer { flex: none; width: 28px; }
+/* Same reset as code lines: weaker than the selected state below */
+:where(.play-node, .play-node__toggle) { margin: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.play-node__toggle { flex: none; width: 28px; min-height: 28px; border-radius: var(--radius-small); color: var(--text-muted); }
+.play-node { flex: 1 1 auto; min-width: 0; min-height: 28px; padding: 2px 8px; border-radius: var(--radius-small); overflow-wrap: anywhere; }
+.play-node:hover:not(.play-node--selected), .play-node__toggle:hover { background: var(--panel); }
+.play-node:focus-visible, .play-node__toggle:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
+/* Hidden parts: muted, and labelled "hidden" so colour never carries it alone */
+.play-node--hidden { color: var(--text-muted); }
+.play-node__hidden { margin-left: 8px; vertical-align: 1px; }
+.play-node--selected { background: var(--action); color: var(--ink); }
+.play-node--selected .cc-code__tag { color: var(--ink); }
+@media (pointer: coarse) {
+  .play-node, .play-node__toggle { min-height: 44px; }
+  .play-node__toggle, .play-node__spacer { width: 44px; }
+}
+
+/* components.css indents two levels; real pages nest deeper */
+.cc-code__text[data-indent="3"] { padding-left: 48px; }
+.cc-code__text[data-indent="4"] { padding-left: 64px; }
+.cc-code__text[data-indent="5"] { padding-left: 80px; }
+.cc-code__text[data-indent="6"] { padding-left: 96px; }
+.cc-code__num { width: 24px; }
+
+/* ---------- Notebook ---------- */
+.play-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+/* ---------- Ama ---------- */
+.play-ama__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.play-ama__head .cc-eyebrow { color: var(--ink-muted); }
+.play-ama__nav { display: flex; gap: 10px; }
+
+/* ---------- Hint button ---------- */
+.play-hint { display: flex; align-items: center; gap: var(--space-3); }
+.play-hint__error { font-size: 15px; color: var(--text); }
+.play-hint__error:empty { display: none; }
+
+/* ---------- Crime board ---------- */
+.play-board__wall { position: relative; padding-top: var(--space-5); }
+.play-board__thread { position: absolute; left: 6%; right: 6%; top: calc(var(--space-5) + 10px); }
+.play-board__exhibits { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-5); margin: 0; padding: 0; list-style: none; }
+.play-board__exhibit { flex: 1 1 200px; min-width: 0; }
+/* Exhibits alternate their tilt, never more than 2deg (EvidenceBoard) */
+.play-board__exhibit:nth-child(3n + 1) { transform: rotate(-1.2deg); }
+.play-board__exhibit:nth-child(3n + 2) { transform: rotate(1deg); }
+.play-board__exhibit:nth-child(3n) { transform: rotate(-0.8deg); }
+.play-board__chip { align-self: flex-start; cursor: default; }
+.play-board__name { margin: 0; font: var(--text-title); font-size: 20px; letter-spacing: -.02em; }
+.play-board__role { margin: var(--space-1) 0 0; font: var(--text-small); color: var(--ink-2); }
+.play-board__pinned { display: flex; flex-direction: column; gap: var(--space-2); }
+.play-board__pinned .cc-eyebrow { color: var(--ink-muted); }
+.play-board__slips { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.play-board__slips .cc-slot { box-shadow: none; background: var(--sunk); }
+.play-board__empty { margin: 0; font: var(--text-small); color: var(--ink-2); }
+.play-board__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* ---------- Accusation ---------- */
+.play-accuse__intro { margin: 0 0 var(--space-4); font: var(--text-small); color: var(--text-soft); }
+.play-accuse__options { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.play-accuse__option { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.play-accuse__suspect:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+/* The chosen suspect: an outline in text colour plus aria-pressed (and the button names them) */
+.play-accuse__suspect[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--text); }
+.play-accuse__suspect:disabled { cursor: not-allowed; opacity: .6; }
+.play-accuse__pins { font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); }
+.play-accuse__actions { margin-top: var(--space-5); }
+
+/* ---------- Case closed ---------- */
+.play-closed-slot { padding: var(--space-6) var(--space-7) 0; }
+.play-closed { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); max-width: 760px; }
+.play-closed__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.play-closed__head .cc-eyebrow, .play-closed__score .cc-eyebrow, .play-closed__lesson .cc-eyebrow { color: var(--ink-muted); }
+.play-closed__title { margin: var(--space-3) 0 var(--space-2) var(--space-2); }
+.play-closed__title:focus { outline: none; }
+.play-closed__title:focus-visible { outline: 3px solid var(--action); outline-offset: 6px; }
+.play-closed__title .cc-stamp { font-size: 40px; }
+.play-closed__case { margin: 0; font: var(--text-title); letter-spacing: -.03em; }
+.play-closed__score { display: flex; align-items: baseline; gap: var(--space-3); }
+.play-closed__points { font: var(--text-data); font-size: 28px; }
+.play-closed__lesson { box-sizing: border-box; width: 100%; padding: var(--space-4) var(--space-5); border-radius: var(--radius-row); background: var(--sunk); color: var(--ink-2); }
+.play-closed__part + .play-closed__part { margin-top: var(--space-5); }
+.play-closed__part-title { margin: 0 0 var(--space-2); font: var(--text-body); font-weight: 700; color: var(--ink); }
+.play-closed__part p { margin: 0 0 var(--space-2); }
+.play-closed__lesson-title { margin: var(--space-2) 0 var(--space-3); font: var(--text-title); color: var(--ink); letter-spacing: -.03em; }
+.play-closed__part { margin: 0 0 var(--space-3); font: var(--text-body); }
+.play-closed__part:last-child { margin-bottom: 0; }
+
+@media (max-width: 960px) {
+  .play-closed-slot { padding: var(--space-5) var(--space-4) 0; }
+  .play-closed__title .cc-stamp { font-size: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-line { transition: none; }
+}

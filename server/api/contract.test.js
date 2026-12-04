@@ -20,6 +20,17 @@ const { shapeDiff } = require("./shape-diff");
 // tokens.js reads TOKEN_SECRET on first use.
 if (!process.env.TOKEN_SECRET) process.env.TOKEN_SECRET = "test-token-secret";
 const tokens = require("../engine/tokens");
+const { MESSAGE_CAP, QUESTIONS_PER_MINUTE } = require("./chat");
+
+// Suspect chat's AI for these tests: answers, or fails when told to.
+const contractChat = {
+  name: "contract",
+  fail: false,
+  async reply() {
+    if (this.fail) throw new Error("provider down");
+    return "I was asleep, like I said.";
+  },
+};
 
 const FIXTURES_DIR = path.join(__dirname, "..", "..", "fixtures");
 const PASSWORD = "password123";
@@ -29,19 +40,7 @@ const LOCKED_CASE = "_test2";
 
 // Fixtures no entry can produce, with the reason. Keep this empty if you can:
 // a fixture in here is a contract nobody checks.
-const SKIPPED = {
-  // The chat routes (POST and GET /runs/:runId/chat) aren't built yet. These move into CONTRACTS when the
-  // chat route lands, in the same pull request.
-  "chat.send.ok": "chat route not built yet",
-  "chat.send.noSuspect": "chat route not built yet",
-  "chat.send.noPersona": "chat route not built yet",
-  "chat.send.noMessagesLeft": "chat route not built yet",
-  "chat.send.rateLimited": "chat route not built yet",
-  "chat.send.chatUnavailable": "chat route not built yet",
-  "chat.history.ok": "chat route not built yet",
-  "chat.history.noSuspect": "chat route not built yet",
-  "chat.history.noPersona": "chat route not built yet",
-};
+const SKIPPED = {};
 
 // One entry per fixture:
 //   fixture  the fixture's name (file name without .json)
@@ -308,11 +307,90 @@ const CONTRACTS = [
     status: 422,
     produce: async (h) => h.accuse(await h.newRun(), "s-nobody"),
   },
+
+  // --- Suspect chat ---
+  {
+    fixture: "chat.send.ok",
+    status: 200,
+    produce: async (h) => h.ask(await h.newRun(), "s-ben", "Where were you at midnight?"),
+  },
+  {
+    fixture: "chat.send.noSuspect",
+    status: 422,
+    produce: async (h) => h.ask(await h.newRun(), "s-nobody", "Hello?"),
+  },
+  {
+    fixture: "chat.send.noPersona",
+    status: 422,
+    // contractCases() takes Ana's persona away.
+    produce: async (h) => h.ask(await h.newRun(), "s-ana", "Hello?"),
+  },
+  {
+    fixture: "chat.send.noMessagesLeft",
+    status: 409,
+    produce: async (h) => {
+      // A fresh player asks Ben every question allowed, a few runs at a time
+      // because of the rate limit, then one more.
+      const api = h.anon();
+      await h.register("chatcap", api);
+      let runId;
+      for (let i = 0; i < MESSAGE_CAP; i++) {
+        if (i % QUESTIONS_PER_MINUTE === 0) runId = await h.newRun(api);
+        const res = await h.ask(runId, "s-ben", `Question ${i}`, api);
+        assert.strictEqual(res.status, 200, `question ${i}`);
+      }
+      return h.ask(await h.newRun(api), "s-ben", "One more?", api);
+    },
+  },
+  {
+    fixture: "chat.send.rateLimited",
+    status: 429,
+    produce: async (h) => {
+      const runId = await h.newRun();
+      for (let i = 0; i < QUESTIONS_PER_MINUTE; i++) await h.ask(runId, "s-ben", `Quick ${i}`);
+      return h.ask(runId, "s-ben", "Too quick");
+    },
+  },
+  {
+    fixture: "chat.send.chatUnavailable",
+    status: 503,
+    produce: async (h) => {
+      contractChat.fail = true;
+      try {
+        return await h.ask(await h.newRun(), "s-ben", "Are you there?");
+      } finally {
+        contractChat.fail = false;
+      }
+    },
+  },
+  {
+    fixture: "chat.history.ok",
+    status: 200,
+    produce: async (h) => {
+      // One exchange, so the messages list isn't empty.
+      const runId = await h.newRun();
+      await h.ask(runId, "s-ben", "Where were you?");
+      return h.player.call("GET", `/runs/${runId}/chat/s-ben`);
+    },
+  },
+  {
+    fixture: "chat.history.noSuspect",
+    status: 404,
+    produce: async (h) => h.player.call("GET", `/runs/${await h.newRun()}/chat/s-nobody`),
+  },
+  {
+    fixture: "chat.history.noPersona",
+    status: 422,
+    produce: async (h) => h.player.call("GET", `/runs/${await h.newRun()}/chat/s-ana`),
+  },
 ];
 
 function contractCases() {
   const cases = loadTestCases();
   const base = cases.get("_test");
+  // Ana can't be chatted with, for the noPersona outcomes.
+  const { "s-ana": _ana, ...personas } = base.secret.personas;
+  cases.set("_test", { ...base, secret: { ...base.secret, personas } });
   cases.set(LOCKED_CASE, {
     ...base,
     public: { ...base.public, id: LOCKED_CASE, number: base.public.number + 1, title: "The locked test case." },
@@ -354,7 +432,7 @@ test("real responses match their fixtures", { skip: SKIP_DB }, async (t) => {
     await db.getPool().end();
   });
 
-  const base = await startApp(t, { cases: contractCases() });
+  const base = await startApp(t, { cases: contractCases(), locals: { chatProvider: contractChat } });
 
   // The helpers each entry's produce() gets.
   const h = {
@@ -365,14 +443,15 @@ test("real responses match their fixtures", { skip: SKIP_DB }, async (t) => {
       created.push(email);
       return api.call("POST", "/auth/register", { displayName: label, email, password: PASSWORD });
     },
-    async newRun() {
-      const res = await h.player.call("POST", "/cases/_test/runs", { mode: "story" });
+    async newRun(api = h.player) {
+      const res = await api.call("POST", "/cases/_test/runs", { mode: "story" });
       assert.strictEqual(res.status, 201, "starting a run");
       return res.body.runId;
     },
     saveClue: (runId, clueId) => h.player.call("POST", `/runs/${runId}/clues`, { token: tokens.token(runId, clueId) }),
     link: (runId, clueId, suspectId) => h.player.call("PUT", `/runs/${runId}/links`, { clueId, suspectId }),
     accuse: (runId, suspectId) => h.player.call("POST", `/runs/${runId}/accusation`, { suspectId }),
+    ask: (runId, suspectId, message, api = h.player) => api.call("POST", `/runs/${runId}/chat`, { suspectId, message }),
   };
 
   // One signed-in player for most entries.

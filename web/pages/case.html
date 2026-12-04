@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Case file | Case Closed</title>
+
+    <!-- Design system first (components.css also loads the fonts), then this page -->
+    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/case.css">
+</head>
+<body class="cc-surface">
+
+    <header class="case-header">
+        <a class="cc-wordmark" href="/">CASE CLOSED</a>
+        <a class="cc-link" href="/cases.html">← Pick a case</a>
+    </header>
+
+    <main class="case-main" id="case-main">
+        <p class="case-loading cc-eyebrow" role="status">Opening the case file…</p>
+    </main>
+
+    <!-- Slot for the pixel scene piece (being built for the home page). Decorative. -->
+    <div class="case-scene" data-piece="pixel-scene" aria-hidden="true"></div>
+
+    <!-- Page entry module: loads the case, then mounts pieces -->
+    <script type="module" src="/js/case.js"></script>
+</body>
+</html>

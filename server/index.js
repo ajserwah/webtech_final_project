@@ -10,6 +10,7 @@ const http = require("http");
 const { Server } = require("socket.io");
 const { loadCases } = require("./engine/cases");
 const { createSession } = require("./api/session");
+const { createChatProvider } = require("./chat/provider");
 
 // Load and validate every case package once. A broken package stops the server.
 // secret.json stays in memory only: no route serves the cases/ folder.
@@ -26,6 +27,13 @@ const PORT_SITES = process.env.PORT_SITES || 3001;
 // GAME ORIGIN
 const gameApp = express();
 gameApp.locals.cases = cases;
+
+// Suspect chat's AI, from AI_PROVIDER in .env (empty means chat is off).
+// A setting it doesn't understand stops the server, like a broken case does.
+const chatProvider = createChatProvider();
+gameApp.locals.chatProvider = chatProvider;
+console.log(chatProvider ? `Suspect chat: ${chatProvider.name}` : "Suspect chat: off (set AI_PROVIDER in .env)");
+
 const WEB = path.join(__dirname, "..", "web");
 
 // Login sessions (cookie cc.sid). Game origin only: case sites never see it.

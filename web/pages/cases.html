@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pick a case | Case Closed</title>
+
+    <!-- Design system first (components.css also loads the fonts), then this page -->
+    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/cases.css">
+</head>
+<body class="cc-surface">
+
+    <header class="cases-header">
+        <a class="cc-wordmark" href="/">CASE CLOSED</a>
+        <a class="cc-link" href="/">← Home</a>
+    </header>
+
+    <main class="cases-main">
+        <div class="cases-intro">
+            <p class="cc-eyebrow">The case files</p>
+            <h1 class="cases-title">Pick a case.</h1>
+            <p class="cases-lead">Each case teaches one part of how the web works. Close a case to open the next.</p>
+        </div>
+
+        <!-- Filled by cases.js: loading, then the case cards and the stage, or an error -->
+        <div class="cases-board" id="cases-board">
+            <p class="cases-loading cc-eyebrow" role="status">Fetching the case files…</p>
+        </div>
+    </main>
+
+    <!-- Slot for the pixel scene (web/js/pieces/pixel-scene.js, built for the home page).
+         Not mounted yet: cases.js should mount it here once that piece exists. -->
+    <div class="cases-scene" data-piece="pixel-scene" aria-hidden="true"></div>
+
+    <!-- Page entry module: loads the cases, then mounts pieces -->
+    <script type="module" src="/js/cases.js"></script>
+</body>
+</html>

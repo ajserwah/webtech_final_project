@@ -35,7 +35,12 @@ const defaultTokens = require("../engine/tokens");
 // Same pattern as the loader, so both agree on what a slot is.
 const SLOT_PATTERN = /\{\{\s*([^}]*?)\s*\}\}/g;
 
-const REPORTER_TAG = '<script src="/reporter.js" defer></script>';
+// The reporter script, told which page it is on (reporter.js reads data-page
+// and sends it in its "ready" message). Escaped, as page ids are free text.
+function reporterTag(pageId) {
+  const id = String(pageId).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<script src="/reporter.js" data-page="${id}" defer></script>`;
+}
 
 const COMMENT_PATTERN = /(<!--[\s\S]*?-->)/;
 const LINK_ATTR_PATTERN = /(\s(?:href|src|action|formaction)\s*=\s*["']?)\/(?!\/)/gi;
@@ -87,15 +92,16 @@ function rewriteLinks(html, siteKey) {
 }
 
 // Before </head>, else right after <body ...>, else at the very top.
-function injectReporter(html) {
+function injectReporter(html, pageId) {
+  const tag = reporterTag(pageId);
   const head = html.search(/<\/head\s*>/i);
-  if (head !== -1) return html.slice(0, head) + REPORTER_TAG + html.slice(head);
+  if (head !== -1) return html.slice(0, head) + tag + html.slice(head);
   const body = /<body\b[^>]*>/i.exec(html);
   if (body) {
     const at = body.index + body[0].length;
-    return html.slice(0, at) + REPORTER_TAG + html.slice(at);
+    return html.slice(0, at) + tag + html.slice(at);
   }
-  return REPORTER_TAG + html;
+  return tag + html;
 }
 
 // caseEntry: one value from loadCases(). run: { runId, siteKey }. tokens is
@@ -106,7 +112,7 @@ function renderPage(caseEntry, pageId, { runId, siteKey }, tokens = defaultToken
   if (html === undefined) throw new Error(`case "${caseEntry.public.id}" has no page "${pageId}"`);
   if (!siteKey) throw new Error("renderPage needs the run's siteKey");
   const offset = decoyOffset(caseEntry, pageId);
-  return injectReporter(rewriteLinks(fillSlots(html, runId, offset, tokens), siteKey));
+  return injectReporter(rewriteLinks(fillSlots(html, runId, offset, tokens), siteKey), pageId);
 }
 
 // The cookies the page sets for this run, slots filled:
@@ -123,4 +129,4 @@ function renderCookies(caseEntry, pageId, { runId }, tokens = defaultTokens) {
   });
 }
 
-module.exports = { renderPage, renderCookies, REPORTER_TAG };
+module.exports = { renderPage, renderCookies, reporterTag };

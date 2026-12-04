@@ -83,7 +83,7 @@ test("source tab", { skip: SKIP_DB }, async (t) => {
       path: "/post/482",
       html: renderPage(cases.get("_test"), "post", run),
     });
-    assert.ok(res.body.html.includes('<script src="/reporter.js" defer></script></head>'));
+    assert.ok(res.body.html.includes('<script src="/reporter.js" data-page="post" defer></script></head>'));
     assert.ok(res.body.html.includes(`src="/r/${run.siteKey}/img/photo.png"`));
   });
 
