@@ -1,0 +1,46 @@
+/* Suspect chat piece (web/js/pieces/suspect-chat.js). Load after tokens.css
+   and components.css. Design-system tokens only, no hex values.
+   The design system has no text field or chat line yet: these are stand-ins
+   until it does, then they move there and this file shrinks. */
+
+.chat { display: flex; flex-direction: column; gap: var(--space-4); }
+/* The piece hides parts with the hidden attribute; flex rules mustn't undo it. */
+.chat [hidden] { display: none !important; }
+.chat__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.chat__left { margin: 0; }
+
+/* Suspect chips: the chosen one gets a ring in the text colour. */
+.chat__suspects { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chat__suspects .cc-suspect:focus-visible { outline: 3px solid var(--action); outline-offset: 5px; }
+.chat__suspects .cc-suspect[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--text); }
+
+/* The conversation */
+.chat__log { display: flex; flex-direction: column; gap: var(--space-3); max-height: 420px; overflow-y: auto; margin: 0; padding: var(--space-3); list-style: none; background: var(--ground); border: var(--border-hair) solid var(--line); border-radius: var(--radius-button); }
+.chat__msg { max-width: 85%; box-sizing: border-box; padding: var(--space-2) var(--space-4) var(--space-3); border-radius: var(--radius-row); font: var(--text-small); overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat__who { display: block; font: var(--text-eyebrow); letter-spacing: .1em; text-transform: uppercase; }
+.chat__msg--player { align-self: flex-end; background: var(--panel-raised); color: var(--text); }
+.chat__msg--player .chat__who { color: var(--text-muted); }
+.chat__msg--pending { opacity: .7; }
+/* A suspect speaks in their own colour, the same one their chip uses. */
+.chat__msg--suspect { align-self: flex-start; background: var(--suspect-1); color: var(--ink); border: var(--border-chip) solid var(--ink); }
+.chat__msg--suspect[data-colour="2"] { background: var(--suspect-2); }
+.chat__msg--suspect[data-colour="3"] { background: var(--suspect-3); }
+.chat__msg--suspect[data-colour="4"] { background: var(--suspect-4); }
+.chat__note { align-self: center; font: var(--text-eyebrow); color: var(--text-muted); text-align: center; }
+
+/* Plain-word messages with a secondary "Try again". No error red. */
+.chat__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.chat__status p { margin: 0; color: var(--text); }
+.chat__status p:empty { display: none; }
+
+/* Question box */
+.chat__form { display: flex; flex-direction: column; gap: var(--space-2); }
+.chat__input { box-sizing: border-box; width: 100%; min-height: 52px; padding: var(--space-3) var(--space-4); border: var(--border-base) solid var(--text); border-radius: var(--radius-button); background: var(--ground); color: var(--text); font: var(--text-body); resize: vertical; }
+.chat__input:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+.chat__input:disabled { border-style: dashed; border-color: var(--text-faint); cursor: not-allowed; }
+.chat__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.chat__actions .cc-btn { margin-left: auto; }
+.chat__hint { font: var(--text-eyebrow); color: var(--text-muted); }
+
+/* Read out by screen readers, not shown. */
+.chat__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

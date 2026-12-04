@@ -94,6 +94,13 @@ export const getRun = (runId) =>
   call({ path: `/runs/${id(runId)}`, fixture: "runs.get" });
 export const getSource = (runId, pageId) =>
   call({ path: `/runs/${id(runId)}/source/${id(pageId)}`, fixture: "source.get" });
+// address is the page the player is on, minus "/r/<siteKey>": "/event?basket=2&event=7".
+export const getSourceByPath = (runId, address) =>
+  call({ path: `/runs/${id(runId)}/source?path=${id(address)}`, fixture: "source.byPath" });
+
+// Cookie jar: the cookies the page at address sets, with the story's expiry.
+export const getCookies = (runId, address) =>
+  call({ path: `/runs/${id(runId)}/cookies?path=${id(address)}`, fixture: "cookies.byPath" });
 export const saveClue = (runId, token) =>
   call({ method: "POST", path: `/runs/${id(runId)}/clues`, body: { token }, fixture: "clues.save" });
 export const nextHint = (runId) =>
@@ -106,6 +113,8 @@ export const accuse = (runId, suspectId) =>
   call({ method: "POST", path: `/runs/${id(runId)}/accusation`, body: { suspectId }, fixture: "accusation.make" });
 export const chat = (runId, suspectId, message) =>
   call({ method: "POST", path: `/runs/${id(runId)}/chat`, body: { suspectId, message }, fixture: "chat.send" });
+export const chatHistory = (runId, suspectId) =>
+  call({ path: `/runs/${id(runId)}/chat/${id(suspectId)}`, fixture: "chat.history" });
 
 // Leaderboard
 export const getLeaderboard = () =>

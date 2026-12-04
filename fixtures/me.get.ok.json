@@ -1,0 +1,4 @@
+{
+  "player": { "id": 42, "displayName": "Kofi Mensah", "email": "kofi.mensah@example.com" },
+  "badges": [ { "badgeId": "first-case", "earnedAt": "2026-11-21T10:30:00Z" } ]
+}
