@@ -62,8 +62,9 @@ non-empty string of at most 500 characters (longer is the shared `badBody`).
   gives them no persona). Every case can be solved without chat.
 - `chat.send.noMessagesLeft`: 409. The cap for this suspect is used up.
 - `chat.send.rateLimited`: 429, with a `Retry-After` header in seconds.
-- `chat.send.chatUnavailable`: 503. The AI provider failed or timed out.
-  Nothing is counted against the cap, so retrying is safe.
+- `chat.send.chatUnavailable`: 503. The AI provider failed or timed out, chat
+  is switched off on this server, or the server's daily limit on AI calls is
+  reached. Nothing is counted against the cap, so retrying is safe.
 
 `GET /runs/:runId/chat/:suspectId` is the conversation so far, so the chat can
 be redrawn on load (the server is the source of truth; nothing goes in

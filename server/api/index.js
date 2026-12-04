@@ -15,6 +15,7 @@ api.use(require("./links"));
 api.use(require("./hints").router);
 api.use(require("./source"));
 api.use(require("./accusation").router);
+api.use(require("./chat").router);
 
 // Keep these two last.
 api.use(notFound);
