@@ -29,6 +29,18 @@ The API stores players and runs in PostgreSQL.
 
 To run the database tests too, create a second database (`createdb case_closed_test`), run `npm run db:setup` against it, and set `TEST_DATABASE_URL` to it when running `npm test`.
 
+Logins are kept in the `sessions` table (`server/db/session-store.js`), so restarting the server doesn't sign anyone out. Without `DATABASE_URL` they are kept in memory instead (development only).
+
+## Deploying
+
+The host isn't picked yet; this works on any host that runs Node 22 with PostgreSQL.
+
+- Set `NODE_ENV=production`. The server then refuses to start without `DATABASE_URL`, `SESSION_SECRET` and `TOKEN_SECRET`, so it never runs on a development secret. Use long random values for the secrets (for example `openssl rand -hex 32`), and keep them the same between deploys: changing `SESSION_SECRET` signs everyone out, changing `TOKEN_SECRET` changes every clue token.
+- Run `npm run db:setup` once against the production database.
+- In production the session cookie is `Secure`, and the game app trusts one proxy in front of it (`trust proxy` = 1), which is how most hosts serve HTTPS. Serve the game origin over HTTPS or logins won't stick.
+- Set `GAME_ORIGIN` and `SITES_ORIGIN` to the two public addresses, and `PORT_GAME` / `PORT_SITES` to the ports the host gives you.
+- Point the host's health check at `GET /api/health`: 200 `{ "ok": true }`, or 503 `dbUnavailable` when the database doesn't answer.
+
 ## Suspect chat
 
 Chat is off until `AI_PROVIDER` is set in `.env`; every question then gets a 503 `chatUnavailable`, and the rest of the game works as usual.
