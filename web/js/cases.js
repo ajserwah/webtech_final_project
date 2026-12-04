@@ -6,6 +6,7 @@
 // keeps ?fake so the case file is faked too.
 
 import { listCases } from "/js/lib/api.js";
+import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
 import { el, clear, $ } from "/js/lib/dom.js";
 import { on } from "/js/lib/events.js";
 
@@ -55,6 +56,7 @@ async function load() {
   try {
     ({ cases } = await listCases());
   } catch (error) {
+    if (isSignedOut(error)) return sendToSignIn();
     showProblem(`Couldn't load the cases. ${error.message}`);
     return;
   }

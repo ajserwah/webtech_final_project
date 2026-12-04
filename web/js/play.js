@@ -6,6 +6,7 @@
 // is used so the screen can be built before the API exists.
 
 import { getRun, getCase } from "/js/lib/api.js";
+import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
 import { el, clear, $ } from "/js/lib/dom.js";
 
 import { mount as mountCaseHeader } from "/js/pieces/case-header.js";
@@ -49,6 +50,7 @@ async function start() {
     run = await getRun(runId);
     caseData = await getCase(run.caseId);
   } catch (error) {
+    if (isSignedOut(error)) return sendToSignIn();
     showProblem(
       `Couldn't open the case. ${error.message}`,
       el("button", { class: "cc-btn", type: "button", onClick: () => location.reload() }, "↻ Try again"),

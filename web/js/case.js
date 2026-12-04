@@ -6,6 +6,7 @@
 // case is used so the screen can be built before the API exists.
 
 import { getCase } from "/js/lib/api.js";
+import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
 import { el, clear, $ } from "/js/lib/dom.js";
 
 import { mount as mountCaseFile } from "/js/pieces/case-file.js";
@@ -55,6 +56,7 @@ async function load() {
   try {
     caseData = await getCase(caseId);
   } catch (error) {
+    if (isSignedOut(error)) return sendToSignIn();
     if (error.status === 403 || error.code === "locked") {
       showProblem("This case is locked.", lockedMessage(caseId), pickCase());
       return;

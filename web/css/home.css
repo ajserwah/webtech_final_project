@@ -22,8 +22,12 @@ body {
 }
 .home-header .cc-wordmark { box-sizing: border-box; min-height: 44px; }
 .home-header .cc-wordmark:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
-/* Sign-in lands here when accounts exist */
-.home-header__account { display: flex; align-items: center; gap: var(--space-3); }
+/* Who is signed in: "Sign in", or the player's name and Account */
+.home-header__account { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.home-account__name { color: var(--text-soft); }
+.home-account__name strong { color: var(--text); }
+.home-header__account .cc-btn:focus-visible,
+.home-header__account .cc-link:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
 .home-header__account:empty { display: none; }
 
 /* ---------- Hero and Ama ---------- */
