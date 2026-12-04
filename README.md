@@ -33,10 +33,11 @@ To run the database tests too, create a second database (`createdb case_closed_t
 
 Chat is off until `AI_PROVIDER` is set in `.env`; every question then gets a 503 `chatUnavailable`, and the rest of the game works as usual.
 
+- `AI_PROVIDER=claude` has Claude answer. It needs `AI_API_KEY` (an API key from the Claude Console, platform.claude.com, which bills that account's API credits). `AI_MODEL` picks the model; the default is `claude-sonnet-5-5`. A question costs about a quarter of a cent.
 - `AI_PROVIDER=fake` answers with canned in-character lines, for building and testing without an AI account.
 - `AI_DAILY_LIMIT` caps the AI calls the server makes per day (UTC), so spending can't run away. Default 300.
 
-A real AI provider is added once the group has chosen one. The prompt each suspect gets is built in `server/chat/prompt.js` from that suspect's public details and their own persona only.
+The prompt each suspect gets is built in `server/chat/prompt.js` from that suspect's public details and their own persona only. `npm test` never calls a real AI. Keep `AI_API_KEY` in `.env` only; never commit it.
 
 ## Fake data
 
