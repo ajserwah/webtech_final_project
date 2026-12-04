@@ -9,7 +9,7 @@ import { on } from "/js/lib/events.js";
 export function mount(root, { run, caseData }) {
   const total = caseData.clueCount ?? 0;
   const saved = (run.clues ?? []).map(({ clueId, notebookText }) => ({ clueId, notebookText }));
-  let waitingLine = null;
+  let waiting = null; // "line 34" or an element like "<p class=\"byline-full\">"
 
   const eyebrow = el("span", { class: "cc-eyebrow" });
   const list = el("ul", { class: "play-slots" });
@@ -34,8 +34,8 @@ export function mount(root, { run, caseData }) {
           el("span", { class: "cc-slot__id" }, clue.clueId),
           clue.notebookText,
         ));
-      } else if (i === saved.length && waitingLine !== null) {
-        slots.push(el("li", { class: "cc-slot cc-slot--waiting" }, `Waiting for line ${waitingLine}`));
+      } else if (i === saved.length && waiting !== null) {
+        slots.push(el("li", { class: "cc-slot cc-slot--waiting" }, `Waiting for ${waiting}`));
       } else {
         slots.push(el("li", { class: "cc-slot" }, "Empty"));
       }
@@ -43,14 +43,15 @@ export function mount(root, { run, caseData }) {
     clear(list).append(...slots);
   }
 
-  on("clueSelected", ({ line }) => {
-    waitingLine = line;
+  // A line from Page source, or an element from the Element inspector
+  on("clueSelected", ({ line, element }) => {
+    waiting = line != null ? `line ${line}` : element ?? null;
     draw();
   });
 
   on("clueSaved", ({ clueId, notebookText }) => {
     if (!saved.some((clue) => clue.clueId === clueId)) saved.push({ clueId, notebookText });
-    waitingLine = null;
+    waiting = null;
     draw();
   });
 
