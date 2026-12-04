@@ -106,6 +106,8 @@ export const accuse = (runId, suspectId) =>
   call({ method: "POST", path: `/runs/${id(runId)}/accusation`, body: { suspectId }, fixture: "accusation.make" });
 export const chat = (runId, suspectId, message) =>
   call({ method: "POST", path: `/runs/${id(runId)}/chat`, body: { suspectId, message }, fixture: "chat.send" });
+export const chatHistory = (runId, suspectId) =>
+  call({ path: `/runs/${id(runId)}/chat/${id(suspectId)}`, fixture: "chat.history" });
 
 // Leaderboard
 export const getLeaderboard = () =>
