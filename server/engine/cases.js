@@ -19,6 +19,14 @@
 //                never appear in case.json or the case-file API: the player has to find
 //                them (a link, a form, an address in a clue). Same rules as listed pages;
 //                ids, paths and files must be unique across both lists.
+//                cookies (optional) are cookies the case site sets when it serves a
+//                page: { "<page id>": [ { name, value, expires?, path? } ] }. name is
+//                letters, digits, "_" and "-". value may hold {{token:Cn}} and {{decoy}}
+//                slots; the rest of it is letters, digits, ".", "_" and "-". expires is
+//                when the cookie runs out in the story, as "YYYY-MM-DDTHH:MM:SSZ".
+//                path is the cookie's path as the case site's own address ("/" if left
+//                out). Names are unique per page. The Cookie jar reads them through the
+//                API (a browser never tells a page a cookie's expiry).
 //                personas (optional) are what each suspect knows when the player chats
 //                with them: { "<suspect id>": { hiding, slipTrigger, slip } }, all three
 //                non-empty strings. hiding is what they keep back, slipTrigger is the kind
@@ -54,7 +62,8 @@
 //
 // Slots in site pages: {{token:C1}} marks where clue C1's token goes,
 // {{decoy}} marks a look-alike element. Any other {{...}} slot is an error.
-// A clue's "page" may be a listed or an unlisted page id.
+// A clue's "page" may be a listed or an unlisted page id. A slot in one of a
+// page's cookies (secret.json "cookies") counts as on that page.
 
 const fs = require("fs");
 const path = require("path");
@@ -67,8 +76,13 @@ const LOCATIONS = [
 ];
 
 const SECRET_KEYS = [
-  "culprit", "requiredClues", "clues", "accusation", "lessonCard", "unlistedPages", "personas",
+  "culprit", "requiredClues", "clues", "accusation", "lessonCard", "unlistedPages", "personas", "cookies",
 ];
+
+const COOKIE_NAME = /^[A-Za-z0-9_-]+$/;
+const COOKIE_VALUE = /^[A-Za-z0-9._-]*$/; // once its slots are taken out
+const COOKIE_EXPIRES = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const COOKIE_PATH = /^\/[A-Za-z0-9_\-/]*$/;
 
 const PERSONA_FIELDS = ["hiding", "slipTrigger", "slip"];
 
@@ -112,7 +126,7 @@ function loadCase(caseDir, folder) {
   checkPages(allPages, fail);
   const pages = readPages(caseDir, allPages, fail);
   checkSecret(secret, pub, allPages, fail);
-  checkSlots(pages, secret.clues, fail);
+  checkSlots(pages, secret.clues, secret.cookies ?? {}, fail);
 
   return { public: pub, secret, pages, allPages };
 }
@@ -383,6 +397,38 @@ function checkSecret(secret, pub, allPages, fail) {
   }
 
   if (secret.personas !== undefined) checkPersonas(secret.personas, suspectIds, fail);
+  if (secret.cookies !== undefined) checkCookies(secret.cookies, pageIds, fail);
+}
+
+// cookies: optional, the cookies each page sets (see the header comment).
+function checkCookies(cookies, pageIds, fail) {
+  if (!isObject(cookies)) fail('secret.json "cookies" must be an object');
+  for (const [pageId, list] of Object.entries(cookies)) {
+    const where = `secret.json cookies "${pageId}"`;
+    if (!pageIds.includes(pageId)) fail(`${where} is for an unknown page`);
+    if (!Array.isArray(list) || list.length === 0) fail(`${where} must be a non-empty array`);
+    const names = new Set();
+    list.forEach((cookie, i) => {
+      const at = `${where}[${i}]`;
+      if (!isObject(cookie)) fail(`${at} must be an object`);
+      if (typeof cookie.name !== "string" || !COOKIE_NAME.test(cookie.name)) {
+        fail(`${at} needs a "name" of letters, digits, "_" and "-"`);
+      }
+      if (names.has(cookie.name)) fail(`${where} sets "${cookie.name}" twice`);
+      names.add(cookie.name);
+      if (typeof cookie.value !== "string" || !COOKIE_VALUE.test(cookie.value.replace(SLOT_PATTERN, ""))) {
+        fail(`${at} needs a "value" of letters, digits, ".", "_" and "-" (and slots)`);
+      }
+      if (cookie.expires !== undefined
+        && (typeof cookie.expires !== "string" || !COOKIE_EXPIRES.test(cookie.expires)
+          || Number.isNaN(Date.parse(cookie.expires)))) {
+        fail(`${at} "expires" must look like 2026-11-27T22:40:00Z`);
+      }
+      if (cookie.path !== undefined && (typeof cookie.path !== "string" || !COOKIE_PATH.test(cookie.path))) {
+        fail(`${at} "path" must start with "/" and use only letters, digits, "_", "-" and "/"`);
+      }
+    });
+  }
 }
 
 // personas: optional, one entry per suspect who can be chatted with (see the header comment).
@@ -411,11 +457,23 @@ function checkWrongLines(wrong, suspectIds, culprit, fail) {
   }
 }
 
-function checkSlots(pages, clues, fail) {
+// Every text that can hold slots, as [pageId, text]: each page's HTML, then
+// the values of the cookies it sets.
+function slotTexts(pages, cookies) {
+  const texts = [];
+  for (const [pageId, html] of pages) {
+    texts.push([pageId, html]);
+    const list = Array.isArray(cookies[pageId]) ? cookies[pageId] : [];
+    for (const cookie of list) texts.push([pageId, String(cookie?.value ?? "")]);
+  }
+  return texts;
+}
+
+function checkSlots(pages, clues, cookies, fail) {
   const cluePage = new Map(clues.map((c) => [c.id, c.page]));
   const seen = new Map();
 
-  for (const [pageId, html] of pages) {
+  for (const [pageId, html] of slotTexts(pages, cookies)) {
     for (const match of html.matchAll(SLOT_PATTERN)) {
       const slot = match[1];
       if (slot === "decoy") continue;
@@ -423,7 +481,7 @@ function checkSlots(pages, clues, fail) {
       if (!token) fail(`page "${pageId}" has unknown slot "{{${slot}}}"`);
       const id = token[1];
       if (!cluePage.has(id)) fail(`page "${pageId}" has slot {{token:${id}}} but no clue ${id} in secret.json`);
-      if (seen.has(id)) fail(`clue ${id} has more than one slot (pages "${seen.get(id)}" and "${pageId}")`);
+      if (seen.has(id)) fail(`clue ${id} has more than one slot (on pages "${seen.get(id)}" and "${pageId}")`);
       if (cluePage.get(id) !== pageId) {
         fail(`clue ${id} slot is on page "${pageId}" but secret.json says page "${cluePage.get(id)}"`);
       }

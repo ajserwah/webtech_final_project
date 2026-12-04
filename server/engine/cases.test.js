@@ -50,11 +50,11 @@ test("valid stub loads", () => {
   assert.ok(stub);
   assert.strictEqual(stub.public.title, "The test case.");
   assert.strictEqual(stub.secret.culprit, "s-ben");
-  assert.deepStrictEqual([...stub.pages.keys()], ["home", "post", "event-7"]);
+  assert.deepStrictEqual([...stub.pages.keys()], ["home", "post", "event-7", "session-1"]);
   assert.match(stub.pages.get("post"), /\{\{token:C2\}\}/);
   assert.match(stub.pages.get("event-7"), /Basket 2, event 7/);
   // Listed pages first (case.json order), then unlisted (secret.json order).
-  assert.deepStrictEqual(stub.allPages.map((p) => p.id), ["home", "post", "event-7"]);
+  assert.deepStrictEqual(stub.allPages.map((p) => p.id), ["home", "post", "event-7", "session-1"]);
   // Unlisted pages never reach the public part.
   assert.deepStrictEqual(stub.public.pages.map((p) => p.id), ["home", "post"]);
   assert.ok(!JSON.stringify(stub.public).includes("event"));
@@ -461,4 +461,48 @@ test("findPage on the stub finds the unlisted page", () => {
   assert.strictEqual(findPage(stub, "/event", "event=7&basket=2").id, "event-7");
   assert.strictEqual(findPage(stub, "/post/482", "ref=x").id, "post");
   assert.strictEqual(findPage(stub, "/event", "basket=2"), null);
+});
+
+// --- Cookies a page sets ---
+
+test("the stub's cookies load, and never reach the public part", () => {
+  const stub = loadCases(CASES_DIR, { includeUnderscore: true }).get("_test");
+  assert.deepStrictEqual(stub.secret.cookies["session-1"].map((c) => c.name), ["ch_session", "ch_entry"]);
+  assert.ok(!JSON.stringify(stub.public).includes("ch_session"));
+});
+
+test("a cookie slot counts as on its page", () => {
+  // Move C2's slot from the post page into a cookie on the same page: fine.
+  const root = brokenCopy(({ edit, editPage }) => {
+    editPage("post/482.html", (h) => h.replace("{{token:C2}}", ""));
+    edit("secret.json", (s) => { s.cookies.post = [{ name: "ch_ref", value: "{{token:C2}}" }]; });
+  });
+  try {
+    const stub = loadCases(root, { includeUnderscore: true }).get("_test");
+    assert.strictEqual(stub.secret.cookies.post[0].value, "{{token:C2}}");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+  // On another page's cookie it is refused, like any slot on the wrong page.
+  assertRefused(({ edit, editPage }) => {
+    editPage("post/482.html", (h) => h.replace("{{token:C2}}", ""));
+    edit("secret.json", (s) => { s.cookies["session-1"][0].value = "ben.{{token:C2}}"; });
+  }, /clue C2 slot is on page "session-1" but secret\.json says page "post"/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { s.cookies["session-1"][1].value = "{{token:C2}}"; }), /clue C2 has more than one slot/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { s.cookies["session-1"][1].value = "{{nope}}"; }), /unknown slot "\{\{nope\}\}"/);
+});
+
+test("broken cookies are refused", () => {
+  const cookie = (fn) => ({ edit }) => edit("secret.json", (s) => fn(s.cookies["session-1"][0], s));
+  assertRefused(({ edit }) => edit("secret.json", (s) => { s.cookies = []; }), /"cookies" must be an object/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { s.cookies.nope = [{ name: "a", value: "b" }]; }), /cookies "nope" is for an unknown page/);
+  assertRefused(({ edit }) => edit("secret.json", (s) => { s.cookies["session-1"] = []; }), /cookies "session-1" must be a non-empty array/);
+  assertRefused(cookie((c) => { c.name = "ch session"; }), /needs a "name" of letters/);
+  assertRefused(cookie((c, s) => { c.name = s.cookies["session-1"][1].name; }), /sets "ch_entry" twice/);
+  assertRefused(cookie((c) => { c.value = "ben;path=/"; }), /needs a "value" of letters/);
+  assertRefused(cookie((c) => { delete c.value; }), /needs a "value"/);
+  assertRefused(cookie((c) => { c.expires = "Friday 10:40 PM"; }), /"expires" must look like 2026-11-27T22:40:00Z/);
+  assertRefused(cookie((c) => { c.expires = "2026-13-45T22:40:00Z"; }), /"expires" must look like/);
+  assertRefused(cookie((c) => { c.path = "studio"; }), /"path" must start with "\/"/);
+  assertRefused(({ edit }) => edit("case.json", (c) => { c.cookies = {}; }), /case\.json contains secret-only key "cookies"/);
 });

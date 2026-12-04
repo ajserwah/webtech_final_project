@@ -9,7 +9,7 @@ const path = require("path");
 const express = require("express");
 const db = require("../db/pool");
 const { findPage } = require("../engine/cases");
-const { renderPage } = require("./render");
+const { renderPage, renderCookies } = require("./render");
 
 const REPORTER_FILE = path.join(__dirname, "..", "..", "reporter", "reporter.js");
 
@@ -46,6 +46,24 @@ router.get(/^\/r\/([^/]+)$/, (req, res) => {
   res.redirect(301, `/r/${req.params[0]}/${query}`);
 });
 
+// The cookies a page sets (secret.json "cookies"), scoped to this run's site:
+// the case's path "/" is /r/<siteKey>/ here. Readable by the page's scripts
+// (not HttpOnly), as a player is meant to read and change them. An expiry
+// still in the future is sent as is; one already past in the real world would
+// make the browser drop the cookie, so it is sent as a session cookie instead.
+// The Cookie jar shows the story's expiry from the API either way.
+function setCaseCookies(res, cookies, siteKey) {
+  for (const cookie of cookies) {
+    const expires = cookie.expires ? new Date(cookie.expires) : null;
+    res.cookie(cookie.name, cookie.value, {
+      path: `/r/${siteKey}${cookie.path}`,
+      sameSite: "lax",
+      encode: String,
+      ...(expires && expires > new Date() ? { expires } : {}),
+    });
+  }
+}
+
 router.get(/^\/r\/([^/]+)(\/.*)$/, async (req, res) => {
   const siteKey = req.params[0];
   const pagePath = req.params[1];
@@ -71,7 +89,9 @@ router.get(/^\/r\/([^/]+)(\/.*)$/, async (req, res) => {
     // Shown in an iframe on the game origin, so no X-Frame-Options here.
     "Content-Security-Policy": `frame-ancestors ${gameOrigin()}`,
   });
-  res.type("html").send(renderPage(caseEntry, page.id, { runId: run.id, siteKey }));
+  const runInfo = { runId: run.id, siteKey };
+  setCaseCookies(res, renderCookies(caseEntry, page.id, runInfo), siteKey);
+  res.type("html").send(renderPage(caseEntry, page.id, runInfo));
 });
 
 module.exports = router;

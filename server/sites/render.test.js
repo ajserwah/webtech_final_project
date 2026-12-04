@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const path = require("path");
 const { loadCases } = require("../engine/cases");
 const { createTokens, ALPHABET, TOKEN_LENGTH } = require("../engine/tokens");
-const { renderPage, REPORTER_TAG } = require("./render");
+const { renderPage, renderCookies, REPORTER_TAG } = require("./render");
 
 const tokens = createTokens("render-test-secret");
 const stub = loadCases(path.join(__dirname, "..", "..", "cases"), { includeUnderscore: true }).get("_test");
@@ -148,4 +148,39 @@ test("stub home page link is rewritten", () => {
 
 test("rendering without a site key throws", () => {
   assert.throws(() => renderPage(stub, "home", { runId: "r_one" }, tokens), /siteKey/);
+});
+
+// --- Cookies a page sets ---
+
+test("renderCookies fills cookie slots, after the page's own decoys", () => {
+  // home 0, post 1, event-7 2; session-1 has no decoys in its HTML, so its
+  // two cookie decoys are 3 and 4.
+  const cookies = renderCookies(stub, "session-1", { runId: "r_one", siteKey: KEY }, tokens);
+  assert.deepStrictEqual(cookies, [
+    { name: "ch_session", value: `ben.D-1001.${tokens.decoy("r_one", 3)}`, expires: "2026-11-27T22:40:00Z", path: "/" },
+    { name: "ch_entry", value: tokens.decoy("r_one", 4), expires: "2099-12-31T23:59:59Z", path: "/door" },
+  ]);
+  assert.strictEqual(tokens.check("r_one", cookies[1].value, CLUES), null);
+  assert.notDeepStrictEqual(cookies, renderCookies(stub, "session-1", { runId: "r_two", siteKey: KEY }, tokens));
+});
+
+test("a page that sets no cookies gives an empty list", () => {
+  assert.deepStrictEqual(renderCookies(stub, "home", { runId: "r_one", siteKey: KEY }, tokens), []);
+  assert.throws(() => renderCookies(stub, "nope", { runId: "r_one" }, tokens), /no page "nope"/);
+});
+
+test("cookie decoys move the next pages' decoys on, and tokens in cookies validate", () => {
+  const entry = {
+    public: { id: "x", pages: [{ id: "a", path: "/" }, { id: "b", path: "/b" }] },
+    secret: { cookies: { a: [{ name: "one", value: "{{decoy}}" }, { name: "two", value: "u.{{token:C1}}", expires: "2026-11-27T20:50:00Z" }] } },
+    pages: new Map([["a", "<p>{{decoy}}</p>"], ["b", "<p>{{decoy}}</p>"]]),
+  };
+  const run = { runId: "r_one", siteKey: KEY };
+  // a: HTML decoy 0, cookie decoy 1; b: decoy 2.
+  assert.ok(renderPage(entry, "b", run, tokens).includes(`<p>${tokens.decoy("r_one", 2)}</p>`));
+  const [one, two] = renderCookies(entry, "a", run, tokens);
+  assert.strictEqual(one.value, tokens.decoy("r_one", 1));
+  assert.strictEqual(two.value, `u.${tokens.token("r_one", "C1")}`);
+  assert.strictEqual(tokens.check("r_one", two.value.slice(2), CLUES), "C1");
+  assert.strictEqual(one.expires, null);
 });
