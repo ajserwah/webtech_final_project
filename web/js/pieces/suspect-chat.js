@@ -26,6 +26,7 @@ export function mount(element, { runId, suspects }) {
   const chats = new Map(); // suspect id -> that suspect's conversation (see chatFor)
   let current = suspects[0]?.id ?? null;
   let stopped = null; // the ApiError that ended the run for chat, if any
+  let questionsLeft = null; // for the whole case, shared by every suspect; from the server
 
   // --- Elements -----------------------------------------------------------
 
@@ -89,13 +90,12 @@ export function mount(element, { runId, suspects }) {
   // One conversation per suspect:
   //   state         "loading" | "ready" | "failed" (load failed) | "closed" (can't be chatted with)
   //   messages      [{ role: "player" | "suspect", text, pending? }], oldest first
-  //   messagesLeft  from the server; null until loaded
   //   draft         what the player had typed, kept when they switch suspects
   //   sending       a question is waiting for its reply
   //   error         the last ApiError to show, and retry, what "Try again" does
   function chatFor(id) {
     if (!chats.has(id)) {
-      chats.set(id, { state: "loading", messages: [], messagesLeft: null, draft: "", sending: false, error: null, retry: null });
+      chats.set(id, { state: "loading", messages: [], draft: "", sending: false, error: null, retry: null });
     }
     return chats.get(id);
   }
@@ -115,7 +115,8 @@ export function mount(element, { runId, suspects }) {
 
     try {
       const { messages, messagesLeft } = await api.chatHistory(runId, id);
-      Object.assign(chat, { state: "ready", messages, messagesLeft });
+      Object.assign(chat, { state: "ready", messages });
+      questionsLeft = messagesLeft;
     } catch (error) {
       if (RUN_STOPPED.has(error.code)) stopped = error;
       if (error.code === "noPersona" || error.code === "noSuspect") {
@@ -146,7 +147,7 @@ export function mount(element, { runId, suspects }) {
       const { reply, messagesLeft } = await api.chat(runId, id, text);
       question.pending = false;
       chat.messages.push({ role: "suspect", text: reply });
-      chat.messagesLeft = messagesLeft;
+      questionsLeft = messagesLeft;
       if (id === current) announcer.textContent = `${firstName(suspectById(id))}: ${reply}`;
     } catch (error) {
       // Nothing was counted, so take the question back and give the text back.
@@ -156,7 +157,7 @@ export function mount(element, { runId, suspects }) {
         if (id === current) input.value = text;
       }
       if (RUN_STOPPED.has(error.code)) stopped = error;
-      if (error.code === "noMessagesLeft") chat.messagesLeft = 0;
+      if (error.code === "noMessagesLeft") questionsLeft = 0;
       if (error.code === "noPersona" || error.code === "noSuspect") chat.state = "closed";
       chat.error = error;
       chat.retry = NO_RETRY.has(error.code) ? null : () => form.requestSubmit();
@@ -166,7 +167,7 @@ export function mount(element, { runId, suspects }) {
   }
 
   function canAsk(chat) {
-    return !stopped && chat.state === "ready" && !chat.sending && chat.messagesLeft > 0;
+    return !stopped && chat.state === "ready" && !chat.sending && questionsLeft > 0;
   }
 
   // --- Drawing ------------------------------------------------------------
@@ -177,7 +178,7 @@ export function mount(element, { runId, suspects }) {
     const chat = chatFor(current);
 
     chips.forEach((chip, index) => chip.setAttribute("aria-pressed", String(suspects[index].id === current)));
-    left.textContent = chat.state === "ready" ? questionsLeft(chat.messagesLeft) : "";
+    left.textContent = chat.state === "ready" ? leftText(questionsLeft) : "";
 
     clear(log).append(...chat.messages.map((message) => line(message, suspect)));
     if (chat.state === "ready" && chat.messages.length === 0) {
@@ -190,8 +191,8 @@ export function mount(element, { runId, suspects }) {
     if (stopped) setStatus(stopped.message);
     else if (chat.error) setStatus(chat.error.message, chat.retry);
     else if (chat.state === "loading") setStatus(`Opening your conversation with ${name}…`);
-    else if (chat.state === "ready" && chat.messagesLeft === 0) {
-      setStatus(`You've asked ${name} all the questions you can for this case. The evidence will have to do the rest.`);
+    else if (chat.state === "ready" && questionsLeft === 0) {
+      setStatus("You've used all your questions for this case. The evidence will have to do the rest.");
     } else setStatus("");
 
     form.hidden = chat.state === "closed";
@@ -236,7 +237,8 @@ function firstName(suspect) {
   return suspect.name.split(" ")[0];
 }
 
-function questionsLeft(count) {
+// The count is for the whole case: a question to anyone uses one up.
+function leftText(count) {
   if (count === 0) return "No questions left";
   return count === 1 ? "1 question left" : `${count} questions left`;
 }

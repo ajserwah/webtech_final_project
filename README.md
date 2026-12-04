@@ -27,6 +27,17 @@ The API stores players and runs in PostgreSQL.
 
 `server/db/schema.sql` is safe to run again; it only creates what is missing.
 
+To run the database tests too, create a second database (`createdb case_closed_test`), run `npm run db:setup` against it, and set `TEST_DATABASE_URL` to it when running `npm test`.
+
+## Suspect chat
+
+Chat is off until `AI_PROVIDER` is set in `.env`; every question then gets a 503 `chatUnavailable`, and the rest of the game works as usual.
+
+- `AI_PROVIDER=fake` answers with canned in-character lines, for building and testing without an AI account.
+- `AI_DAILY_LIMIT` caps the AI calls the server makes per day (UTC), so spending can't run away. Default 300.
+
+A real AI provider is added once the group has chosen one. The prompt each suspect gets is built in `server/chat/prompt.js` from that suspect's public details and their own persona only.
+
 ## Fake data
 
 Open any page with `?fake` and `web/js/lib/api.js` reads example responses from `fixtures/` instead of the server, so the frontend can be built before the endpoints exist. Name an outcome to see it: `/play.html?fake=clues.save.notEvidence`. See `fixtures/README.md`.
