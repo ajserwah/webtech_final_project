@@ -1,0 +1,136 @@
+/* Case picker. A loud screen: big title, a tilted hero card for the selected
+   case, a sticker, and a pixel scene along the bottom. Picking a case
+   re-themes the page through data-theme on <html>.
+   Layout only; every colour, radius and shadow comes from tokens.css. */
+
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* Theme changes re-colour over 0.35s on the design system's curve.
+   (.cc-surface on body already does this for the ground.) */
+.cases-header,
+.cases-title,
+.cases-lead,
+.cases-main .cc-eyebrow,
+.cases-header .cc-link,
+.cases-error,
+.cc-casecard__kicker {
+  transition: color .35s cubic-bezier(.4,0,.2,1), border-color .35s cubic-bezier(.4,0,.2,1), background-color .35s cubic-bezier(.4,0,.2,1);
+}
+/* components.css's own list, plus colour and outline at theme speed */
+.cases-list .cc-casecard {
+  transition:
+    transform .28s cubic-bezier(.4,0,.2,1),
+    box-shadow .28s cubic-bezier(.4,0,.2,1),
+    background-color .35s cubic-bezier(.4,0,.2,1),
+    color .35s cubic-bezier(.4,0,.2,1),
+    border-color .35s cubic-bezier(.4,0,.2,1);
+}
+
+/* ---------- Header ---------- */
+.cases-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5) var(--space-7);
+  border-bottom: var(--border-hair) solid var(--line);
+}
+.cases-header .cc-wordmark { box-sizing: border-box; min-height: 44px; }
+.cases-header .cc-wordmark:focus-visible,
+.cases-header .cc-link:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+
+/* ---------- Main ---------- */
+.cases-main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding: var(--space-8) var(--space-7) var(--space-8);
+}
+
+.cases-intro { display: flex; flex-direction: column; gap: var(--space-3); }
+.cases-intro .cc-eyebrow { margin: 0; }
+.cases-title {
+  margin: 0;
+  font: var(--text-h1);
+  font-size: clamp(52px, 11vw, 88px);
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.cases-lead { margin: 0; max-width: 36ch; font: var(--text-lead); color: var(--text-soft); }
+
+/* ---------- Board: case cards beside the stage ---------- */
+.cases-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  gap: var(--space-8);
+  align-items: start;
+}
+.cases-loading, .cases-error { grid-column: 1 / -1; margin: 0; }
+
+.cases-list__label { margin: 0 0 var(--space-4); font-weight: 400; }
+.cases-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-5);
+}
+.cases-card__theme { margin-top: auto; }
+.cases-card__unlock { font-size: 15px; line-height: 1.35; }
+
+/* ---------- Stage (the selected case) ---------- */
+.cases-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  margin-right: 14px; /* room for the hero shadow */
+  animation: cases-stage-in .35s cubic-bezier(.4,0,.2,1);
+}
+.cases-stage--locked { border-style: dashed; }
+.cases-stage .cc-eyebrow { margin: 0; }
+.cases-stage__sticker { top: -18px; right: 18px; }
+.cases-stage__title {
+  margin: 0;
+  font: var(--text-h3);
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+}
+.cases-stage__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cases-stage__unlock { margin: var(--space-2) 0 0; font: var(--text-body); }
+.cases-stage__open { margin-top: var(--space-3); }
+
+@keyframes cases-stage-in { from { opacity: 0; } }
+
+/* ---------- Error ---------- */
+.cases-error { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); max-width: 560px; }
+.cases-error p { margin: 0; }
+
+/* ---------- Pixel scene slot ---------- */
+.cases-scene { flex: none; margin-top: auto; }
+.cases-scene .cc-scene { display: block; width: 100%; height: clamp(160px, 22vw, 300px); }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 960px) {
+  .cases-header { padding: var(--space-4); }
+  .cases-main { gap: var(--space-6); padding: var(--space-6) var(--space-4) var(--space-7); }
+  .cases-board { grid-template-columns: minmax(0, 1fr); gap: var(--space-7); }
+}
+@media (max-width: 420px) {
+  .cases-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .cases-stage { padding: var(--space-5); }
+  .cases-lead { font: var(--text-body); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cases-header,
+  .cases-title,
+  .cases-lead,
+  .cases-main .cc-eyebrow,
+  .cases-header .cc-link,
+  .cases-error,
+  .cc-casecard__kicker,
+  .cases-list .cc-casecard { transition: none !important; }
+  .cases-stage { animation: none; }
+}
