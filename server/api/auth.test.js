@@ -1,3 +1,5 @@
+// Tests for register, login, logout and GET /me, plus the session cookie's
+// flags and the session secret rules.
 const test = require("node:test");
 const assert = require("node:assert");
 const { SKIP_DB, startApp, client, fixture, shape, uniqueEmail } = require("./app-for-tests");

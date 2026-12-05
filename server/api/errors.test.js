@@ -1,3 +1,5 @@
+// Tests for the JSON error shape: unknown routes, bad JSON, and that a crash
+// never leaks a stack trace.
 const test = require("node:test");
 const assert = require("node:assert");
 const express = require("express");

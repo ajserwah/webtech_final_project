@@ -24,8 +24,11 @@ const REFUSAL_LINE = "I'm not talking about that. Ask me something about the cas
 // client is for tests: anything with beta.messages.create(body, options).
 function createClaudeProvider({ apiKey, model = DEFAULT_MODEL, client } = {}) {
   if (!client && !apiKey) throw new Error("AI_PROVIDER=claude needs AI_API_KEY in .env");
+  // One retry for a passing network error. More would run past the chat route's
+  // 20 second timeout anyway.
   const anthropic = client ?? new Anthropic({ apiKey, maxRetries: 1 });
 
+  // The provider object chat.js calls; name shows in the server log.
   return {
     name: `claude (${model})`,
     async reply({ system, messages, signal }) {

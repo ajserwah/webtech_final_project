@@ -1,3 +1,5 @@
+// Tests for serve-config.js: which app runs on which port for each SERVE
+// value, which settings production insists on, and how origins are tidied.
 const test = require("node:test");
 const assert = require("node:assert");
 const { serveConfig, missingEnv, publicOrigin } = require("./serve-config");

@@ -2,6 +2,8 @@
 -- Safe to run more than once: every statement uses IF NOT EXISTS.
 -- Apply with: npm run db:setup
 
+-- Player accounts. Emails are stored lower-case (server/api/auth.js), so the
+-- UNIQUE index makes one account per address. password_hash is bcrypt.
 CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
   display_name  TEXT NOT NULL,
@@ -10,18 +12,25 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Login sessions. Same shape as the table connect-pg-simple expects
--- (sid, sess, expire), so express-session can switch to that store later.
--- We are NOT adding connect-pg-simple yet: the group has to agree first.
+-- Login sessions, read and written by our own store in
+-- server/db/session-store.js. sid is the session id from the cc.sid cookie,
+-- sess the session data as JSON, expire when it stops counting. Same shape
+-- as the table connect-pg-simple expects, should we ever swap to it.
 CREATE TABLE IF NOT EXISTS sessions (
   sid    VARCHAR NOT NULL PRIMARY KEY,
   sess   JSON NOT NULL,
   expire TIMESTAMP(6) NOT NULL
 );
 
+-- Speeds up the regular delete of expired sessions.
 CREATE INDEX IF NOT EXISTS sessions_expire_idx ON sessions (expire);
 
 -- One play-through of a case by a user.
+-- id looks like r_ followed by 16 hex characters. site_key is the random
+-- part of the run's case-site address (/r/<site_key>/...), UNIQUE so the
+-- sites origin can find the run from the address alone. case_id is a
+-- folder name in cases/ (cases are files, not rows, so there's no foreign key).
+-- score is null until the run is closed.
 CREATE TABLE IF NOT EXISTS runs (
   id         TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -40,6 +49,8 @@ CREATE INDEX IF NOT EXISTS runs_user_id_idx ON runs (user_id);
 -- extraClues, timeBonus). Added after runs existed, so ALTER for old databases.
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS score_breakdown JSONB;
 
+-- Clues a run has found by submitting the right clue token. UNIQUE so the
+-- same clue saved twice stays one row.
 CREATE TABLE IF NOT EXISTS found_clues (
   run_id   TEXT NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
   clue_id  TEXT NOT NULL,
@@ -49,6 +60,8 @@ CREATE TABLE IF NOT EXISTS found_clues (
 
 CREATE INDEX IF NOT EXISTS found_clues_run_id_idx ON found_clues (run_id);
 
+-- Every hint given, with its level (1, 2, 3... per clue). Scoring reads the
+-- levels to work out the hint cost.
 CREATE TABLE IF NOT EXISTS hints_used (
   run_id  TEXT NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
   clue_id TEXT NOT NULL,
@@ -68,6 +81,8 @@ CREATE TABLE IF NOT EXISTS links (
 
 CREATE INDEX IF NOT EXISTS links_run_id_idx ON links (run_id);
 
+-- Every accusation, right or wrong. Wrong ones cost points; noProof ones
+-- don't (server/engine/scoring.js).
 CREATE TABLE IF NOT EXISTS accusations (
   run_id     TEXT NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
   suspect_id TEXT NOT NULL,
@@ -100,6 +115,7 @@ CREATE TABLE IF NOT EXISTS badges (
 );
 
 -- Team mode (built later): a team plays one case together, joined by code.
+-- Not used by any route yet.
 CREATE TABLE IF NOT EXISTS teams (
   id         SERIAL PRIMARY KEY,
   case_id    TEXT NOT NULL,

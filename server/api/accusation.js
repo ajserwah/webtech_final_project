@@ -1,6 +1,9 @@
 // Accusation: name the culprit. Right suspect with every required clue pinned
 // on them closes the run with a score (rule in engine/scoring.js). Every
 // attempt is recorded.
+// The accusation panel on the play screen (web/js/pieces/accusation-panel.js)
+// calls this. A noProof answer is a gentle nudge: the right person, but the
+// board doesn't prove it yet. It costs no points (see engine/scoring.js).
 const express = require("express");
 const db = require("../db/pool");
 const { ApiError } = require("./errors");
@@ -28,6 +31,8 @@ function accusationLine(secret, result, suspectId) {
   return line;
 }
 
+// POST /api/runs/:runId/accusation with { suspectId }. Answers { result, line }
+// and, when the case closes, the score, its breakdown and the lesson card.
 router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
   const run = await findOwnRun(req.params.runId, req.user.id);
   if (run.status === "closed") throw runClosed();
@@ -49,12 +54,16 @@ router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
     // elapsed uses the database clock: now() is fixed for the whole
     // transaction, so it matches the closed_at written below.
     const locked = await client.query(
+      // extract(epoch FROM interval) turns the time since the run began into
+      // seconds. FOR UPDATE holds the row until COMMIT.
       "SELECT status, extract(epoch FROM now() - started_at)::float8 AS elapsed FROM runs WHERE id = $1 FOR UPDATE",
       [run.id],
     );
     if (locked.rows[0]?.status !== "active") throw runClosed();
 
     const linked = await client.query(
+      // Which clues are pinned on the accused suspect. Links on other suspects
+      // don't matter to the verdict.
       "SELECT clue_id FROM links WHERE run_id = $1 AND suspect_id = $2",
       [run.id, suspectId],
     );
@@ -78,6 +87,8 @@ router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
         elapsedSeconds: locked.rows[0].elapsed,
       });
       const closed = await client.query(
+        // "AND status = 'active'" is a second guard on top of the row lock: if the
+        // run somehow closed already, no row changes and we report runClosed.
         "UPDATE runs SET status = 'closed', closed_at = now(), score = $2, score_breakdown = $3 WHERE id = $1 AND status = 'active'",
         [run.id, score, JSON.stringify(scoreBreakdown)],
       );
@@ -88,6 +99,8 @@ router.post("/runs/:runId/accusation", requireUser, async (req, res) => {
     }
 
     await client.query(
+      // Recorded after scoring, so this accusation doesn't count as one of its own
+      // earlier wrong ones.
       "INSERT INTO accusations (run_id, suspect_id, result) VALUES ($1, $2, $3)",
       [run.id, suspectId, result],
     );

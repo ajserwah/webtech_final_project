@@ -33,6 +33,7 @@ async function startApp(t, options = {}) {
   app.use(createSession({ SESSION_SECRET: "test-secret" }, { store: options.store }));
   app.use("/api", api);
   const server = await new Promise((resolve) => {
+    // Port 0 asks the OS for any free port, so test files can run in parallel.
     const s = app.listen(0, () => resolve(s));
   });
   t.after(() => server.close());
@@ -54,6 +55,7 @@ function client(base) {
     const setCookie = res.headers.getSetCookie().find((c) => c.startsWith("cc.sid="));
     if (setCookie) {
       const value = setCookie.split(";")[0];
+      // An empty cc.sid is logout clearing the cookie: forget it, like a browser.
       cookie = value === "cc.sid=" ? null : value;
     }
     return { status: res.status, body: await res.json(), setCookie };
@@ -75,6 +77,8 @@ function shape(value) {
   return null;
 }
 
+// A fresh address per test so tests never collide on the unique email index.
+// .invalid is a reserved domain, so these can never be real addresses.
 function uniqueEmail(label) {
   return `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.invalid`;
 }

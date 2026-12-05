@@ -1,6 +1,9 @@
 // Login sessions kept in the sessions table (see schema.sql), so a server
 // restart doesn't sign everyone out. A small express-session store written
 // here instead of adding connect-pg-simple; it uses the same table shape.
+// Plugged in by server/api/session.js when DATABASE_URL is set.
+// express-session calls these methods with Node-style callbacks
+// (callback(err, value)), so each one runs a promise and reports back that way.
 const session = require("express-session");
 const db = require("./pool");
 
@@ -14,6 +17,8 @@ function expiryOf(sess) {
   return expires ? new Date(expires) : new Date(Date.now() + DAY_MS);
 }
 
+// Extending session.Store gives the helper methods express-session expects
+// (such as regenerate); we only write the storage parts.
 class PgSessionStore extends session.Store {
   // options.pruneMs: how often expired rows are deleted (0 turns it off).
   constructor(options = {}) {
@@ -38,6 +43,8 @@ class PgSessionStore extends session.Store {
 
   set(sid, sess, callback) {
     db.query(
+      // Insert a new session, or replace the one with this sid ("upsert").
+      // to_timestamp takes seconds since 1970, hence the / 1000.
       `INSERT INTO sessions (sid, sess, expire) VALUES ($1, $2, to_timestamp($3))
        ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess, expire = EXCLUDED.expire`,
       [sid, JSON.stringify(sess), expiryOf(sess).getTime() / 1000],
@@ -62,6 +69,8 @@ class PgSessionStore extends session.Store {
       .catch((err) => callback?.(err));
   }
 
+  // clear and length are optional parts of the store interface: nothing in the
+  // game calls them, but they make the store complete.
   clear(callback) {
     db.query("DELETE FROM sessions")
       .then(() => callback?.(null))

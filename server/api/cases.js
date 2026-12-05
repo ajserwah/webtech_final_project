@@ -3,6 +3,11 @@
 // Unlock rule: the lowest-numbered case is always open. Every other case opens
 // once the player has a closed run of the case just before it in number order
 // (case N needs case N-1). Nothing from secret.json is sent from here.
+// Each case package is cases/<id>/ with case.json (public: title, story, suspects,
+// pages) and secret.json (culprit, clues, Ama's lines; server only). They are
+// loaded once at startup by server/engine/cases.js into app.locals.cases.
+// Used by the case list page (web/js/cases.js) and the case page (web/js/case.js).
+// requireUnlocked is reused by runs.js so a locked case can't be started.
 const express = require("express");
 const db = require("../db/pool");
 const { ApiError } = require("./errors");
@@ -28,6 +33,7 @@ function sortedCases(cases) {
 function lockedBy(cases, caseId, closedIds) {
   const list = sortedCases(cases);
   const index = list.findIndex((c) => c.id === caseId);
+  // Unknown case (-1) or the first case (0): nothing locks it.
   if (index <= 0) return null;
   const previous = list[index - 1];
   return closedIds.has(previous.id) ? null : previous;
@@ -49,6 +55,7 @@ async function requireUnlocked(cases, caseId, userId) {
   if (previous) throw lockedError(previous);
 }
 
+// GET /api/cases: every case with its locked/closed state for this player.
 router.get("/cases", requireUser, async (req, res) => {
   const cases = req.app.locals.cases;
   const closedIds = await closedCaseIds(req.user.id);
@@ -62,12 +69,15 @@ router.get("/cases", requireUser, async (req, res) => {
         theme: c.theme,
         locked,
         closed: closedIds.has(c.id),
+        // A locked case shows its number, concept and theme but not its title, so the
+        // list can tease what's next without spoiling it.
         title: locked ? null : c.title,
       };
     }),
   });
 });
 
+// GET /api/cases/:caseId: the public case file (story, suspects, pages).
 router.get("/cases/:caseId", requireUser, async (req, res) => {
   const cases = req.app.locals.cases;
   await requireUnlocked(cases, req.params.caseId, req.user.id);

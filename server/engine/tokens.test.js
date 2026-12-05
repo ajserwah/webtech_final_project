@@ -1,3 +1,5 @@
+// Tests for clue tokens: the alphabet and length, same input same code,
+// different runs different codes, decoys never matching, and forgiving checks.
 'use strict';
 
 const test = require('node:test');

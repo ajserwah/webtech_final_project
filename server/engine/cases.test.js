@@ -1,3 +1,6 @@
+// Tests for the case loader: each broken package should fail with a clear
+// message, and page paths, queries and findPage should match as documented
+// at the top of cases.js. Packages are built in a temp folder per test.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
