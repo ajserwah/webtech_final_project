@@ -1,4 +1,9 @@
 // Runs: start a play-through of a case and load it again.
+// A run is one attempt at one case by one player: it has its own id, its own
+// case-site address (siteKey), its own clue tokens, and ends "closed" when the
+// right accusation is made (accusation.js). A player can have many runs of the
+// same case. The start-case piece (web/js/pieces/start-case.js) creates runs;
+// the play screen (web/js/play.js) loads one with GET /runs/:runId.
 const crypto = require("crypto");
 const express = require("express");
 const db = require("../db/pool");
@@ -9,6 +14,9 @@ const { requireUnlocked } = require("./cases");
 const { runTargetMinutes } = require("../engine/scoring");
 const { publicOrigin } = require("../serve-config");
 
+// story: no clock. timed: a target time with a bonus for finishing early
+// (engine/scoring.js). hard: no Detective Toolkit; the player uses the real
+// browser's developer tools and pastes codes into the Notebook.
 const MODES = ["story", "timed", "hard"];
 
 const router = express.Router();
@@ -17,10 +25,13 @@ function noRun() {
   return new ApiError(404, "noRun", "That case file could not be found.");
 }
 
+// Where case sites are served (the sites origin), so the play screen can load
+// them in its browser frame. Falls back to the local sites port in development.
 function sitesOrigin() {
   return publicOrigin(process.env.SITES_ORIGIN, `http://localhost:${process.env.PORT_SITES || 3001}`);
 }
 
+// "r_" plus 16 hex characters. Random, so run ids don't reveal how many runs exist.
 function newRunId() {
   return "r_" + crypto.randomBytes(8).toString("hex");
 }
@@ -51,8 +62,11 @@ async function listLinks(runId) {
   return rows.map((row) => ({ clueId: row.clue_id, suspectId: row.suspect_id }));
 }
 
+// POST /api/cases/:caseId/runs: start a new run. Body { mode? }, story by default.
 router.post("/cases/:caseId/runs", requireUser, async (req, res) => {
   const { mode = "story" } = validate(req.body, { mode: "string?" });
+  // Second pass checks the value is one of the modes (the first only checked
+  // it is a string, since it's optional).
   validate({ mode }, { mode: MODES });
 
   const caseId = req.params.caseId;
@@ -68,12 +82,16 @@ router.post("/cases/:caseId/runs", requireUser, async (req, res) => {
   res.status(201).json({ runId, siteBase: `${sitesOrigin()}/r/${siteKey}` });
 });
 
+// GET /api/runs/:runId: everything the play screen needs to rebuild a run after
+// a reload: found clues (with their Notebook text), crime board links, hints
+// used, the score, and the clock times.
 router.get("/runs/:runId", requireUser, async (req, res) => {
   const run = await findOwnRun(req.params.runId, req.user.id);
   const loaded = req.app.locals.cases?.get(run.case_id);
   const secretClues = loaded?.secret.clues ?? [];
   const notebookText = new Map(secretClues.map((clue) => [clue.id, clue.notebookText]));
 
+  // Three independent queries, run at the same time.
   const [clues, links, hints] = await Promise.all([
     db.query("SELECT clue_id, found_at FROM found_clues WHERE run_id = $1 ORDER BY found_at, clue_id", [run.id]),
     listLinks(run.id),

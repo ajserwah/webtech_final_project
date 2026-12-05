@@ -10,6 +10,8 @@
 // top. It sends what they found to the same route the Toolkit uses and, when
 // the code is evidence, emits the same clueSaved, so the notebook, crime
 // board, clue counter and Ama react exactly as they do to a Toolkit save.
+// Mounted by play.js. Slots fill in the order clues are saved, not by clue
+// number.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
@@ -36,6 +38,8 @@ export function mount(root, { run, caseData }) {
     ),
   );
 
+  // One slot per clue: filled ones first, then (if the Toolkit has something
+  // selected) one waiting slot, then empty ones.
   function draw() {
     eyebrow.textContent = `${Math.min(saved.length, total)} of ${total} saved`;
     const slots = [];
@@ -98,6 +102,7 @@ export function mount(root, { run, caseData }) {
       message.textContent = "Checking…";
       try {
         const result = await saveClue(run.runId, token);
+        // Pasting a clue that's already saved is fine: the server answers 200 again.
         const alreadyFound = saved.some((clue) => clue.clueId === result.clueId);
         input.value = "";
         message.textContent = pasteSavedMessage(result.clueId, alreadyFound);

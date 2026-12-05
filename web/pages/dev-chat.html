@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Development page for the suspect chat piece. See the note in <body>. -->
 <html lang="en" data-theme="night">
 <head>
     <meta charset="UTF-8">
@@ -11,8 +12,10 @@
 </head>
 <body class="cc-surface" style="margin: 0">
 
-    <!-- Development only: shows the suspect chat piece on its own until
-         play.html mounts it. Delete this page (and js/pages/dev-chat.js) then.
+    <!-- Development only: shows the suspect chat piece on its own. play.html
+         now mounts the piece too, so this page (and js/pages/dev-chat.js) can
+         be deleted once nobody needs it. Production answers 404 for it
+         (server/dev-pages.js).
          /dev-chat.html?fake                              fake data, every reply works
          /dev-chat.html?fake=chat.send.chatUnavailable    see one error (any chat.* fixture)
          /dev-chat.html?run=<runId>                       a real run on the server -->

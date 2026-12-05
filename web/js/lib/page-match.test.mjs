@@ -1,3 +1,5 @@
+// Tests for page-match.js: which listed page the browser frame is showing,
+// given an address with or without a query string.
 import test from 'node:test';
 import assert from 'node:assert';
 import { matchPage } from './page-match.js';

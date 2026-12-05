@@ -10,6 +10,10 @@
 //
 // Stops when the case closes: on a correct accusationMade, or straight away
 // for a run loaded as closed (frozen at closedAt).
+// Mounted by play.js into the header. startedAt comes from the server, but the
+// ticking uses this computer's clock, so a computer whose clock is off shows a
+// slightly different time than the server will score. The score uses the
+// server's times only (server/api/accusation.js).
 
 import { el, clear } from "/js/lib/dom.js";
 import { on } from "/js/lib/events.js";
@@ -22,6 +26,8 @@ export function mount(root, { run }) {
 
   // No clock unless the run is timed and we know when it started. A closed
   // run we can't freeze at the right time shows no clock rather than a wrong one.
+  // targetMinutes is null for untimed runs, and Number(null) is 0, so "> 0"
+  // catches both missing and untimed.
   if (!(targetMinutes > 0) || Number.isNaN(startedAt) || (closed && Number.isNaN(closedAt))) {
     root.hidden = true;
     return;
@@ -36,6 +42,8 @@ export function mount(root, { run }) {
     label,
     el("span", { class: "play-clock__time" },
       elapsedText,
+      // The hidden spans give screen readers "12:04 elapsed of a 20:00 target"
+      // while sighted players see "12:04 / 20:00".
       el("span", { class: "play-clock__hidden" }, " elapsed of a "),
       el("span", { "aria-hidden": "true" }, " / "),
       target,
@@ -64,6 +72,7 @@ export function mount(root, { run }) {
     wasOver = over;
   }
 
+  // Freeze the clock at a time and relabel it.
   function stop(at) {
     if (timer !== null) clearInterval(timer);
     timer = null;

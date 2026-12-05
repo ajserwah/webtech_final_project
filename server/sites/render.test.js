@@ -1,3 +1,5 @@
+// Tests for rendering a case page: slots filled, decoy numbering, link
+// rewriting (comments untouched), the reporter tag, and cookie values.
 const test = require("node:test");
 const assert = require("node:assert");
 const path = require("path");

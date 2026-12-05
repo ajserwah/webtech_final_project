@@ -1,3 +1,4 @@
+// Tests for GET /api/health, with and without a database.
 const test = require("node:test");
 const assert = require("node:assert");
 const { TEST_DB, startApp, client } = require("./app-for-tests");

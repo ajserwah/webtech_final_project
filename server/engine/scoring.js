@@ -16,6 +16,9 @@
 //    blocks the case. Story and hard runs get no time bonus.
 // 6. Never below 0.
 
+// The numbers from the rule above. The frontend shows the saved breakdown and
+// never works a score out itself; it only copies TARGET_MINUTES to word the
+// timed-mode description (web/js/pieces/start-case.js), so keep that in step.
 const START_SCORE = 100;
 const WRONG_ACCUSATION_PENALTY = 10;
 const EXTRA_CLUE_BONUS = 5;
@@ -40,12 +43,14 @@ function runTargetMinutes(mode, label) {
 }
 
 // Found clues the case doesn't require.
+// new Set drops duplicates, so a clue counts once.
 function countExtraClues(foundClueIds, requiredClues) {
   const required = new Set(requiredClues ?? []);
   return [...new Set(foundClueIds)].filter((id) => !required.has(id)).length;
 }
 
 // 1 point per full minute left under the target, 0 when over or not timed.
+// Example: target 15 minutes, finished in 12:30, so 150 seconds left: 2 points.
 function timeBonus(targetMinutes, elapsedSeconds) {
   if (targetMinutes == null || elapsedSeconds == null) return 0;
   const secondsLeft = targetMinutes * 60 - elapsedSeconds;

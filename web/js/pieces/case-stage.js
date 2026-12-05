@@ -3,6 +3,7 @@
 // the case is unlocked, a "Closed" tag for closed cases, and
 // "Open case file →". A locked case shows what unlocks it instead.
 // No CASE CLOSED stamp here: it only appears at the moment a case closes.
+// Mounted by cases.js before the case list, so it hears the list's first pick.
 
 import { el, clear } from "/js/lib/dom.js";
 import { on } from "/js/lib/events.js";
@@ -11,6 +12,7 @@ export function mount(root, { cases, caseHref }) {
   const byId = new Map(cases.map((item) => [item.id, item]));
   root.setAttribute("aria-live", "polite"); // a new pick is read out
 
+  // Rebuild the whole card for one case.
   function draw(item) {
     const meta = `Case ${item.number} · ${item.conceptLabel} · ${item.themeLabel}`;
 

@@ -30,20 +30,30 @@
 //   storage        { requestId, items: [{ key, value }] }
 //   console.entry  { level, text }                      as each line is logged
 //   navigated      { path }                             in-page address changes
+// The game-side half is web/js/lib/reporter.js. The script is served at
+// /reporter.js on the sites origin (server/sites/index.js), so the case page
+// loads it as its own script, with the page's permissions and nothing more.
 
+// Wrapped in a function that runs at once, so none of its names leak into
+// the case page's own global scope (case pages have scripts of their own).
 (function () {
   "use strict";
 
   if (window.parent === window) return; // opened on its own, not in the game
 
   const MAX_NODES = 5000; // a runaway page can't freeze the Toolkit
+  // Messages kept while the game origin is unknown; any more are dropped.
   const MAX_QUEUE = 200;
+  // Longest text sent for one text node, comment or console line.
   const MAX_TEXT = 2000;
   const OUTLINE = "3px solid #FFC83D"; // the game's action yellow, on the case page itself
+  // This <script> tag. Its data-page attribute, written by the server, says
+  // which case page this is.
   const script = document.currentScript;
   const pageId = (script && script.dataset && script.dataset.page) || null;
 
   let gameOrigin = (location.ancestorOrigins && location.ancestorOrigins[0]) || null;
+  // A parent with an opaque origin reports the string "null"; never send to it.
   if (gameOrigin === "null") gameOrigin = null;
   const queue = [];
 
@@ -67,6 +77,7 @@
 
   // The path as the case writer wrote it: without the run's /r/<siteKey>
   function casePath() {
+    // Strip "/r/<siteKey>" from the front: "/r/abc123/post/482" -> "/post/482".
     const path = location.pathname.replace(/^\/r\/[^/]+/, "") || "/";
     return path + location.search;
   }
@@ -210,6 +221,8 @@
     }
   }
 
+  // Wrap each console method so every line the page logs is also sent to the
+  // game (for the Toolkit's Console tool, not built yet), then logged as normal.
   for (const level of ["log", "info", "warn", "error", "debug"]) {
     const original = console[level];
     if (typeof original !== "function") continue;
@@ -223,6 +236,8 @@
     };
   }
 
+  // Uncaught errors and rejected promises are reported as console errors too, as a
+  // browser's own console would show them.
   window.addEventListener("error", (event) => {
     send({ type: "console.entry", level: "error", text: trim(String(event.message || "Script error.")) });
   });
@@ -239,6 +254,8 @@
     lastPath = now;
     send({ type: "navigated", path: now });
   }
+  // Pages can change their address without loading (history.pushState). There
+  // is no event for that, so the two methods are wrapped to report it.
   for (const method of ["pushState", "replaceState"]) {
     const original = history[method];
     history[method] = function (...args) {
@@ -260,6 +277,7 @@
       gameOrigin = event.origin;
       flush();
     }
+    // From here on, only messages from the game page that framed us.
     if (event.origin !== gameOrigin || event.source !== window.parent) return;
 
     const message = event.data;

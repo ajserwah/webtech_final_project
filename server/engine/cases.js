@@ -65,20 +65,31 @@
 // A clue's "page" may be a listed or an unlisted page id. A slot in one of a
 // page's cookies (secret.json "cookies") counts as on that page.
 
+// Called once by server/index.js; the result is app.locals.cases, a Map from
+// case id to its loaded package, read by every API route and the case sites.
+// Every check below fails with fail("..."), which throws, so the first problem
+// found stops the load.
 const fs = require("fs");
 const path = require("path");
 
+// The colour themes the frontend has styles for (web/css/tokens.css).
 const THEMES = ["night", "dusk", "dawn", "storm", "midnight", "ember"];
 
+// The kinds of place a clue can hide on a case site (an HTML comment, an alt
+// text, a cookie, ...). A clue with any other location is refused.
 const LOCATIONS = [
   "html-comment", "hidden-element", "alt-text", "url-param", "cookie",
   "local-storage", "console", "api-field", "metadata", "base64",
 ];
 
+// Keys that belong only in secret.json. Finding one anywhere in case.json
+// fails the load, so an answer can't leak to the browser by mistake.
 const SECRET_KEYS = [
   "culprit", "requiredClues", "clues", "accusation", "lessonCard", "unlistedPages", "personas", "cookies",
 ];
 
+// Cookie rules from the header comment, as patterns. COOKIE_EXPIRES is the
+// exact "YYYY-MM-DDTHH:MM:SSZ" shape; COOKIE_PATH starts with "/".
 const COOKIE_NAME = /^[A-Za-z0-9_-]+$/;
 const COOKIE_VALUE = /^[A-Za-z0-9._-]*$/; // once its slots are taken out
 const COOKIE_EXPIRES = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
@@ -89,8 +100,12 @@ const PERSONA_FIELDS = ["hiding", "slipTrigger", "slip"];
 // What a page's "file" may look like (see the header comment).
 const FILE_PATTERN = /^[A-Za-z0-9_\-/.]+\.html$/;
 
+// {{ anything without "}" }}, spaces trimmed; group 1 is the slot's name.
+// server/sites/render.js uses the same pattern.
 const SLOT_PATTERN = /\{\{\s*([^}]*?)\s*\}\}/g;
 
+// Every folder in dir is one case. Folders starting with "_" (test stubs) are
+// skipped unless options.includeUnderscore. Sorted so loading order is stable.
 function loadCases(dir, options = {}) {
   const cases = new Map();
   if (!fs.existsSync(dir)) return cases;
@@ -108,6 +123,8 @@ function loadCases(dir, options = {}) {
   return cases;
 }
 
+// Loads and checks one package, in order: both JSON files, the public part,
+// the pages (listed then unlisted), the secret part, and the slots.
 function loadCase(caseDir, folder) {
   const fail = (problem) => {
     throw new Error(`case "${folder}": ${problem}`);
@@ -152,6 +169,8 @@ function requireText(obj, key, where, fail) {
   if (!isText(obj[key])) fail(`${where} needs a non-empty string "${key}"`);
 }
 
+// case.json: required fields, suspects with unique ids, and a startPage that
+// is one of its listed pages.
 function checkPublic(pub, folder, fail) {
   if (!isObject(pub)) fail("case.json must be an object");
 
@@ -224,6 +243,7 @@ function checkOptionalPublic(pub, fail) {
   }
 }
 
+// Walks the whole of case.json, nested objects and arrays included.
 function checkNoSecretKeys(value, where, fail) {
   if (Array.isArray(value)) {
     value.forEach((item, i) => checkNoSecretKeys(item, `${where}[${i}]`, fail));
@@ -275,12 +295,14 @@ function checkPages(allPages, fail) {
   }
 }
 
+// No absolute paths, no "..", no "//": a page file can't point outside site/.
 function isSafeFile(file) {
   return FILE_PATTERN.test(file) && !file.startsWith("/") && !file.includes("..") && !file.includes("//");
 }
 
 // Maps a page pathname to its file under site/ (see the header comment).
 function pageFile(pagePath) {
+  // Starts with "/", then only letters, digits, "_", "-" and "/", no "//".
   if (!/^\/[A-Za-z0-9_\-/]*$/.test(pagePath) || pagePath.includes("//")) return null;
   const rel = pagePath.slice(1);
   if (rel === "" || rel.endsWith("/")) return `${rel}index.html`;
@@ -295,6 +317,8 @@ function normaliseQuery(search) {
   return new URLSearchParams(entries).toString();
 }
 
+// Plain code-point order, so sorting gives the same result on every machine
+// (localeCompare could differ).
 function compare(a, b) {
   if (a < b) return -1;
   return a > b ? 1 : 0;
@@ -329,6 +353,7 @@ function findPage(caseEntry, pathname, search = "") {
   return fallback;
 }
 
+// Reads every page's HTML once into memory: page id -> HTML.
 function readPages(caseDir, pageList, fail) {
   const pages = new Map();
   for (const page of pageList) {
@@ -340,6 +365,9 @@ function readPages(caseDir, pageList, fail) {
   return pages;
 }
 
+// secret.json: a culprit who is a suspect, clues with known pages and
+// locations, required clues that exist, Ama's accusation lines, the lesson card,
+// and a clue count that matches case.json's clueCount.
 function checkSecret(secret, pub, allPages, fail) {
   const suspectIds = pub.suspects.map((s) => s.id);
   if (!suspectIds.includes(secret.culprit)) {
@@ -356,6 +384,7 @@ function checkSecret(secret, pub, allPages, fail) {
     for (const key of ["id", "page", "location", "notebookText", "amaReaction"]) {
       requireText(clue, key, `secret.json clues[${i}]`, fail);
     }
+    // C followed by digits only.
     if (!/^C\d+$/.test(clue.id)) fail(`clue id "${clue.id}" must look like C1, C2, ...`);
     if (clueIds.has(clue.id)) fail(`duplicate clue id "${clue.id}"`);
     clueIds.add(clue.id);
@@ -416,6 +445,7 @@ function checkCookies(cookies, pageIds, fail) {
       }
       if (names.has(cookie.name)) fail(`${where} sets "${cookie.name}" twice`);
       names.add(cookie.name);
+      // Slots are taken out first, as they hold "{", ":" and "}".
       if (typeof cookie.value !== "string" || !COOKIE_VALUE.test(cookie.value.replace(SLOT_PATTERN, ""))) {
         fail(`${at} needs a "value" of letters, digits, ".", "_" and "-" (and slots)`);
       }
@@ -469,6 +499,8 @@ function slotTexts(pages, cookies) {
   return texts;
 }
 
+// Every clue has exactly one {{token:Cn}} slot, on the page secret.json names;
+// no unknown slots. Decoys can appear anywhere, any number of times.
 function checkSlots(pages, clues, cookies, fail) {
   const cluePage = new Map(clues.map((c) => [c.id, c.page]));
   const seen = new Map();

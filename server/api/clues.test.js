@@ -1,3 +1,5 @@
+// Tests for POST /runs/:runId/clues: right tokens, decoys, typos, repeats,
+// closed runs and the per-run rate limit.
 const test = require("node:test");
 const assert = require("node:assert");
 const { SKIP_DB, startApp, client, fixture, shape, uniqueEmail } = require("./app-for-tests");

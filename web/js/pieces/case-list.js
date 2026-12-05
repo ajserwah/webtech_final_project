@@ -2,6 +2,7 @@
 // and theme; locked cards are dashed and say what unlocks them; closed cards
 // say so. Selecting a card announces caseSelected (locked cases can be
 // selected too, to preview their theme). Titles live on the stage.
+// Mounted by cases.js. cases.js and case-stage.js listen for caseSelected.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit } from "/js/lib/events.js";
@@ -34,6 +35,8 @@ export function mount(root, { cases }) {
     el("div", { class: "cases-list", role: "group", "aria-labelledby": "cases-list-label" }, cards),
   );
 
+  // Mark one card pressed (aria-pressed tells screen readers which) and
+  // announce it. Picking the selected card again does nothing.
   function select(item) {
     if (item.id === selectedId) return;
     selectedId = item.id;

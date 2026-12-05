@@ -1,3 +1,5 @@
+// Tests for the case list and case file routes, and the unlock rule
+// (case N opens once case N-1 is closed).
 const test = require("node:test");
 const assert = require("node:assert");
 const { SKIP_DB, startApp, loadTestCases, client, fixture, shape, uniqueEmail } = require("./app-for-tests");

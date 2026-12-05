@@ -31,6 +31,7 @@ function createFakeProvider() {
     name: "fake",
     async reply({ messages }) {
       const asked = messages.filter((m) => m.role === "user").length;
+      // First question gets the first line, then round and round.
       return lines[(asked - 1) % lines.length];
     },
   };
@@ -52,6 +53,8 @@ function withDailyLimit(provider, limit, now = Date.now) {
   return {
     name: provider.name,
     async reply(request) {
+      // "YYYY-MM-DD" in UTC. A new day resets the count. The count is in memory,
+      // so a restart also resets it.
       const today = new Date(now()).toISOString().slice(0, 10);
       if (today !== day) {
         day = today;
@@ -78,6 +81,8 @@ function createChatProvider(env = process.env) {
     throw new Error(`AI_DAILY_LIMIT must be a whole number, not "${limitSetting}"`);
   }
 
+  // Fake answers cost nothing, but share the limit so tests and development
+  // behave like the real thing.
   if (name === "fake") return withDailyLimit(createFakeProvider(), limit);
   if (name === "claude") {
     // Loaded only when chosen, so "fake" and "off" never touch the SDK.

@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- Play screen: /play.html?run=<runId>. web/js/play.js loads the run and its
+     case, sets data-theme on <html> to the case's theme, and mounts the pieces:
+     the header ones into the slots below, the rest into <main>. -->
 <html lang="en" data-theme="night">
 <head>
     <meta charset="UTF-8">
@@ -27,6 +30,8 @@
     <!-- Hidden until the accusation is correct (or the run is already closed) -->
     <div class="play-closed-slot" data-piece="case-closed" hidden></div>
 
+    <!-- Filled by play.js: browser frame, Toolkit (not in hard mode), Ama,
+         notebook, suspect chat, crime board and accusation panel. -->
     <main class="play-main" id="play-main">
         <p class="play-loading cc-eyebrow" role="status">Opening the case file…</p>
     </main>

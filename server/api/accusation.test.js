@@ -1,3 +1,6 @@
+// Tests for POST /runs/:runId/accusation: the correct / noProof / wrong
+// verdicts, Ama's lines, closing and scoring a run, and two accusations at
+// once. Database tests need TEST_DATABASE_URL (see app-for-tests.js).
 const test = require("node:test");
 const assert = require("node:assert");
 const { SKIP_DB, startApp, loadTestCases, client, fixture, shape, uniqueEmail } = require("./app-for-tests");

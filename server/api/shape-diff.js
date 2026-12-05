@@ -22,6 +22,9 @@
 //
 // Paths are keys joined with ".", and "[]" stands for "any item of the array":
 // "player.email", "cases[].title", "clues[].foundAt". The top level is "".
+// Used by contract.test.js to check that every real response still matches
+// the example in fixtures/, which the frontend's ?fake mode serves. If they
+// drift, pages work with fake data but break against the real server.
 
 function typeOf(value) {
   if (value === null) return "null";
@@ -42,6 +45,7 @@ function shapeDiff(actual, expected, options = {}) {
   const emptyArrays = new Set(options.emptyArrays ?? []);
   const diffs = [];
 
+  // Walks both values together; a is the real response, e the fixture.
   function compare(a, e, path) {
     const ta = typeOf(a);
     const te = typeOf(e);
@@ -74,6 +78,7 @@ function shapeDiff(actual, expected, options = {}) {
     }
 
     if (ta === "object") {
+    // Missing keys first, then extra keys, then recurse into the shared ones.
       for (const key of Object.keys(e)) {
         if (!Object.hasOwn(a, key)) diffs.push(`${label(path)}: response is missing key "${key}"`);
       }

@@ -15,6 +15,7 @@ function serveConfig(env = process.env) {
   if (!ROLES.includes(role)) {
     throw new Error(`SERVE="${env.SERVE}" is not understood. Use game, sites or both (or leave it empty).`);
   }
+  // PORT only counts when one app runs: two apps can't share one port.
   const single = role !== "both";
   return {
     role,
@@ -44,8 +45,9 @@ function missingEnv(config, env = process.env) {
 // it is, a bare host such as "x.onrender.com" gets https://, and a trailing
 // slash is dropped. Empty gives the fallback.
 function publicOrigin(value, fallback) {
-  const text = (value || "").trim().replace(/\/+$/, "");
+  const text = (value || "").trim().replace(/\/+$/, ""); // drop trailing slashes
   if (!text) return fallback;
+  // Already starts with http:// or https:// (any case)? Keep it as written.
   return /^https?:\/\//i.test(text) ? text : `https://${text}`;
 }
 

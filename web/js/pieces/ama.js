@@ -3,6 +3,10 @@
 // then speaks whenever a clue is saved, a hint is shown or an accusation is
 // made. Back and Next step through everything she has said so far. Her words
 // come from the server, word for word.
+// Mounted by play.js. Ama is the game's guide character: the senior detective
+// who briefs the player and reacts to what they do. Her reactions arrive
+// inside other pieces' events (clueSaved, hintShown, accusationMade), so this
+// piece never calls the API itself.
 
 import { el, clear } from "/js/lib/dom.js";
 import { on } from "/js/lib/events.js";
@@ -17,6 +21,7 @@ const ACCUSATION_LABELS = {
 
 export function mount(root, { caseData }) {
   const intro = [caseData.story?.amaIntro, ...(caseData.ama?.tutorial ?? [])].filter(Boolean);
+  // Everything she has said so far, oldest first; index is the one on screen.
   const said = intro.map((text, i) => ({
     label: `Case ${caseData.number} · Briefing · ${i + 1} of ${intro.length}`,
     text,
@@ -60,6 +65,7 @@ export function mount(root, { caseData }) {
     if (pressed.disabled && !other.disabled) other.focus();
   }
 
+  // Add a new line and jump to it. Empty lines are ignored.
   function say(labelText, text) {
     if (!text) return;
     said.push({ label: labelText, text });

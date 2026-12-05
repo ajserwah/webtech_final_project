@@ -42,9 +42,15 @@ function reporterTag(pageId) {
   return `<script src="/reporter.js" data-page="${id}" defer></script>`;
 }
 
+// An HTML comment, shortest match. The capture group makes split() keep the
+// comments in its output, so they can be put back untouched.
 const COMMENT_PATTERN = /(<!--[\s\S]*?-->)/;
+// href=, src=, action= or formaction= (any case, optional quote) followed by
+// one "/" that isn't the start of "//". $1 keeps the attribute part; the "/"
+// is swapped for the run's prefix.
 const LINK_ATTR_PATTERN = /(\s(?:href|src|action|formaction)\s*=\s*["']?)\/(?!\/)/gi;
 
+// How many {{decoy}} slots a piece of text holds.
 function countDecoys(html) {
   let count = 0;
   for (const match of html.matchAll(SLOT_PATTERN)) {
@@ -73,6 +79,8 @@ function decoyOffset(caseEntry, pageId) {
   throw new Error(`case "${caseEntry.public.id}" has no page "${pageId}"`);
 }
 
+// Swap each slot for its code. Decoys are numbered from offset, so each one in
+// the case gets its own number, and so its own code.
 function fillSlots(html, runId, offset, tokens) {
   let n = offset;
   return html.replace(SLOT_PATTERN, (whole, slot) => {

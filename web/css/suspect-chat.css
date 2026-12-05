@@ -1,7 +1,8 @@
 /* Suspect chat piece (web/js/pieces/suspect-chat.js). Load after tokens.css
    and components.css. Design-system tokens only, no hex values.
    The design system has no text field or chat line yet: these are stand-ins
-   until it does, then they move there and this file shrinks. */
+   until it does, then they move there and this file shrinks.
+   Loaded by web/pages/play.html and the development page dev-chat.html. */
 
 .chat { display: flex; flex-direction: column; gap: var(--space-4); }
 /* The piece hides parts with the hidden attribute; flex rules mustn't undo it. */
@@ -26,10 +27,6 @@
 .chat__msg--suspect[data-colour="2"] { background: var(--suspect-2); }
 .chat__msg--suspect[data-colour="3"] { background: var(--suspect-3); }
 .chat__msg--suspect[data-colour="4"] { background: var(--suspect-4); }
-/* Case 3 has five suspects. --suspect-5 (spring green) is waiting to be added
-   in the design system; until it's copied into tokens.css, suspect 5 shows in
-   suspect 1's colour instead of no colour at all. */
-.chat__msg--suspect[data-colour="5"] { background: var(--suspect-5, var(--suspect-1)); }
 .chat__note { align-self: center; font: var(--text-eyebrow); color: var(--text-muted); text-align: center; }
 
 /* Plain-word messages with a secondary "Try again". No error red. */

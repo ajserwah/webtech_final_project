@@ -1,3 +1,5 @@
+// Tests for the Postgres session store: logins survive a restart, expired
+// sessions count as gone, and pruning. Needs TEST_DATABASE_URL.
 const test = require("node:test");
 const assert = require("node:assert");
 const session = require("express-session");

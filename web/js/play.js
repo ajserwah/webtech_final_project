@@ -4,6 +4,10 @@
 //
 // Opened as /play.html?run=<runId>. With ?fake and no run, the fixture run
 // is used so the screen can be built before the API exists.
+// Loaded by web/pages/play.html. The start-case piece sends the player here
+// after creating a run. The header pieces (case header, clock, clue counter,
+// hint button) and the case-closed overlay have fixed places in play.html;
+// the main grid's pieces are made here so hard mode can leave the Toolkit out.
 
 import { getRun, getCase } from "/js/lib/api.js";
 import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
@@ -29,6 +33,7 @@ const runId = params.get("run") || (params.has("fake") ? FAKE_RUN_ID : null);
 const main = $("#play-main");
 // Links to other screens keep ?fake (and any named outcomes), so fake data
 // carries across the game
+// "" when not faking, "?fake" or "?fake=<outcomes>" when faking.
 const fakeQuery = params.has("fake")
   ? `?fake${params.get("fake") ? `=${encodeURIComponent(params.get("fake"))}` : ""}`
   : "";
@@ -40,6 +45,8 @@ const THEMES = new Set(["night", "dusk", "dawn", "storm", "midnight", "ember"]);
 
 start();
 
+// Load the run, then its case (the run says which case), then mount. A
+// failure shows one problem panel; signed out goes to the sign-in page.
 async function start() {
   if (!runId) {
     showProblem("No case is open.", el("a", { class: "cc-btn", href: casesHref }, "← Pick a case"));
@@ -70,6 +77,7 @@ async function start() {
   main.classList.toggle("play-main--hard", hard);
 
   clear(main);
+  // An empty <div data-piece="name"> for each piece, in grid order.
   const slot = (name) => el("div", { dataset: { piece: name } });
   const pieces = {
     "browser-frame": slot("browser-frame"),
@@ -101,9 +109,11 @@ async function start() {
     closed: run.status === "closed",
   });
   mountCaseClosed($('[data-piece="case-closed"]'), { ...context, casesHref });
+  // Last, because it announces the first pageOpened as soon as it mounts.
   mountBrowserFrame(pieces["browser-frame"], context);
 }
 
+// Replace the play area with one alert panel and a single action.
 function showProblem(message, action) {
   clear(main).append(
     el("section", { class: "cc-panel play-error", role: "alert" },

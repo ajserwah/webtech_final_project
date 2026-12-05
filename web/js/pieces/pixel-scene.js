@@ -10,6 +10,8 @@
 // are coloured only through the cc-scene__* classes in components.css, which
 // read the theme's scene-* tokens. The scene is decorative: aria-hidden.
 // Set the height from page CSS (e.g. .home-scene .cc-scene { height: ... }).
+// Mounted by home.js, cases.js (which swaps layers on caseSelected) and
+// case.js. Only case-1 has a drawn layer so far (CASE_LAYERS at the bottom).
 
 import { clear } from "/js/lib/dom.js";
 
@@ -22,6 +24,8 @@ export function mount(root, { layer = null } = {}) {
     "aria-hidden": "true",
     focusable: "false",
     viewBox: "0 0 240 72",
+    // slice: fill the box and crop what overflows; xMidYMax: keep it centred
+    // and pinned to the bottom, so narrow screens lose the sides, not the ground.
     preserveAspectRatio: "xMidYMax slice",
   });
 
@@ -36,6 +40,8 @@ export function mount(root, { layer = null } = {}) {
   let current = null;
   let currentId = null;
 
+  // Swap the case layer: the new one fades in while the old one fades out and
+  // is then removed.
   function setLayer(id) {
     if (id === currentId) return;
     currentId = id;
@@ -71,6 +77,7 @@ function svgEl(tag, attributes) {
 
 // rects: [x, y, w, h] in grid pixels → one path, so each colour is one element
 function path(name, rects) {
+  // Each rectangle as "move to the corner, right w, down h, back left w, close".
   const d = rects.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h-${w}z`).join("");
   return svgEl("path", { class: `cc-scene__${name}`, d });
 }
@@ -85,6 +92,8 @@ function reducedMotion() {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
+// Shorthands: px turns points into 1x1 pixels, rows turns [x, y, width]
+// into one-pixel-tall rows.
 const px = (points) => points.map(([x, y]) => [x, y, 1, 1]);
 const rows = (list) => list.map(([x, y, w]) => [x, y, w, 1]);
 
@@ -129,6 +138,7 @@ const FAR_HILLS = rows([
 ]);
 
 const ROAD_DASHES = [];
+// A dash 3 pixels long every 6 pixels along the road.
 for (let x = 0; x < 240; x += 6) ROAD_DASHES.push([x, 69, 3, 1]);
 
 const BASE_BACK = [
@@ -151,8 +161,10 @@ const BASE_FRONT = [
 // Silhouettes use the near (ground) colour, lit windows the moon colour and
 // dark windows the lowest sky band, so a case layer follows its theme too.
 
+// One w x h rectangle at every (x, y) pair: rows of windows.
 const grid = (xs, ys, w, h) => xs.flatMap((x) => ys.map((y) => [x, y, w, h]));
 
+// A palm tree: trunk from top to the ground (y 66), fronds spreading out.
 function palm(x, top) {
   return [
     [x, top + 2, 1, 66 - top - 2], // trunk
@@ -211,6 +223,7 @@ const CASE_1 = [
   ["near", [[130, 30, 1, 3], [131, 32, 1, 1]]],
 ];
 
+// Add a case's layer here by its case id; cases without one show the base only.
 const CASE_LAYERS = {
   "case-1": CASE_1,
 };

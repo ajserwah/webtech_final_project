@@ -6,6 +6,13 @@
 // never shows a page (so it asks the API). The player selects a line, an
 // element or a cookie and saves it; the server decides whether its token is
 // evidence.
+// Mounted by play.js, except in hard mode, where the player uses the real
+// browser's dev tools instead. Each case unlocks some tools (case.json
+// "tools"); locked ones show as disabled pills. The Toolkit follows the
+// browser frame through pageOpened. Page source and Cookies come from the
+// game API (server/api/source.js); the Element inspector asks the live page
+// through lib/reporter.js. A decoy looks just like a clue code, so the
+// Toolkit can't tell them apart: only the server can.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
@@ -33,6 +40,8 @@ export function mount(root, { run, caseData }) {
   // { kind: "line", line, text }, { kind: "node", nodeId, label, text }
   // or { kind: "cookie", index, name, text }
   let selected = null;
+  // Bumped on every load and tool switch. A reply that comes back after the
+  // player has moved on sees a newer number and is thrown away.
   let loadToken = 0;
   let saving = false; // a save is waiting on the server
   let closed = run.status === "closed"; // nothing left to save once the case is closed
@@ -73,6 +82,7 @@ export function mount(root, { run, caseData }) {
     ? `${unlocked} of ${TOOLS.length} tools · address bar editable`
     : `${unlocked} of ${TOOLS.length} tools`;
 
+  // The frame opened a page: forget the selection and reload the open tool.
   on("pageOpened", (detail) => {
     pageId = detail.pageId ?? null;
     pagePath = detail.path ?? null;
@@ -82,6 +92,8 @@ export function mount(root, { run, caseData }) {
     if (tool === "cookies") loadCookies();
   });
 
+  // A tool pill was pressed. Storage, console and network are listed but not
+  // built yet.
   function switchTool(id) {
     tool = id;
     loadToken++; // a source still loading must not draw over this tool
@@ -125,6 +137,9 @@ export function mount(root, { run, caseData }) {
     }
   }
 
+  // The source as one button per line, so a line can be picked by mouse or
+  // keyboard. Indentation is shown with data-indent (two spaces a step, at most
+  // six steps) instead of the raw spaces.
   function codeView(html) {
     const lines = html.replace(/\n$/, "").split("\n");
     const buttons = lines.map((text, i) => {
@@ -147,6 +162,8 @@ export function mount(root, { run, caseData }) {
     return el("div", { class: "cc-code", role: "group", "aria-label": "Page source" }, buttons);
   }
 
+  // Pick a line, node or cookie (or null to clear), mark it in whichever view
+  // is showing, and tell the notebook (clueSelected) so a slot can wait for it.
   function select(choice) {
     selected = choice;
     const lines = view.lines ?? [];
@@ -188,6 +205,8 @@ export function mount(root, { run, caseData }) {
     saveButton.disabled = saving || closed || selected === null;
   }
 
+  // Find the code in what is selected and send it to the server. The server
+  // decides whether it is a clue, a decoy or nothing.
   async function save() {
     if (!selected || saving || closed) return;
     const token = findToken(selected.text);
@@ -238,6 +257,7 @@ export function mount(root, { run, caseData }) {
     else if (pageId === sent.pageId && tool === "cookies" && sent.kind === "cookie") view.cookies?.[sent.index]?.focus();
   }
 
+  // Whether two selections are the same thing on the page.
   function sameChoice(a, b) {
     if (a.kind !== b.kind) return false;
     if (a.kind === "line") return a.line === b.line;
@@ -273,6 +293,7 @@ export function mount(root, { run, caseData }) {
     }
   }
 
+  // One button per cookie: name = value, with its story expiry and path.
   function cookieView(cookies) {
     view.lines = null;
     view.nodes = null;
@@ -312,6 +333,8 @@ export function mount(root, { run, caseData }) {
 
   // ---------- Element inspector ----------
 
+  // The live page's element tree, or a tree built from the source when there's
+  // no live page to ask.
   async function loadInspector() {
     if (!pageId && !pagePath) return;
     const mine = ++loadToken;
@@ -359,6 +382,8 @@ export function mount(root, { run, caseData }) {
     );
   }
 
+  // One tree row: a pick button for the node and, for elements with children,
+  // an expand/collapse toggle and the child list.
   function nodeItem(node, depth) {
     const label = nodeLabel(node);
     const pick = el("button", {
@@ -422,6 +447,8 @@ function expiryWords(iso) {
 
 // Tag names in code-tag colour; comments and text stay plain.
 function highlight(text) {
+  // Split the line into comments, tags and the text between them. The capture
+  // group keeps the tags and comments in the result.
   return text.split(/(<!--.*?-->|<[^>]*>)/g).filter(Boolean).map((part) =>
     part.startsWith("<") && !part.startsWith("<!--")
       ? el("span", { class: "cc-code__tag" }, part)
@@ -491,6 +518,7 @@ function treeFromHtml(html) {
     if (node.nodeType === Node.ELEMENT_NODE) {
       const tag = node.tagName.toLowerCase();
       if (tag === "script" && /\/reporter\.js$/.test(node.getAttribute("src") ?? "")) return null;
+      // Spaces removed so "display: none" and "display:none" both match below.
       const style = (node.getAttribute("style") ?? "").replace(/\s+/g, "").toLowerCase();
       const hidden = parentHidden || NEVER_SHOWN.has(tag) || node.hasAttribute("hidden")
         || style.includes("display:none") || style.includes("visibility:hidden");

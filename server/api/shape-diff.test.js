@@ -1,3 +1,4 @@
+// Tests for shape-diff.js, the helper the contract tests rely on.
 const test = require("node:test");
 const assert = require("node:assert");
 const { shapeDiff, typeOf } = require("./shape-diff");

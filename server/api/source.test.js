@@ -1,3 +1,6 @@
+// Tests for the Toolkit's Source and Cookies routes: they must return exactly
+// what the case site serves for this run, find pages by address, and never
+// give away an unlisted page by id.
 const test = require("node:test");
 const assert = require("node:assert");
 const express = require("express");

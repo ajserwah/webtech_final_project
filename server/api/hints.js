@@ -1,4 +1,8 @@
 // Hints: give the next hint for a run, one at a time.
+// Used by the hint button on the play screen (web/js/pieces/hint-button.js).
+// Each clue in secret.json may have a list of hints, vaguest first. Asking
+// again for the same clue gives the next level; levels cost more as they go
+// (hintCost below). runClosed is shared with accusation.js.
 const express = require("express");
 const db = require("../db/pool");
 const { ApiError } = require("./errors");
@@ -51,8 +55,10 @@ router.post("/runs/:runId/hints", requireUser, async (req, res) => {
       "SELECT count(*)::int AS count FROM hints_used WHERE run_id = $1 AND clue_id = $2",
       [run.id, clue.id],
     );
+    // Levels count per clue: the first hint on a new clue is level 1 again.
     const level = used.rows[0].count + 1;
     const text = clue.hints?.[level - 1];
+    // The clue has run out of hints. Nothing is recorded, so this costs nothing.
     if (typeof text !== "string") throw noMoreHints();
 
     await client.query(
@@ -62,6 +68,8 @@ router.post("/runs/:runId/hints", requireUser, async (req, res) => {
     await client.query("COMMIT");
     hint = { level, text, cost: hintCost(level) };
   } catch (err) {
+    // Undo anything half-written. Ignore a failed rollback so the real error is
+    // the one reported.
     await client.query("ROLLBACK").catch(() => {});
     throw err;
   } finally {

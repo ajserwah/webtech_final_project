@@ -1,3 +1,4 @@
+// Tests for pinning and unpinning clues on suspects (the crime board).
 const test = require("node:test");
 const assert = require("node:assert");
 const { SKIP_DB, startApp, client, fixture, shape, uniqueEmail } = require("./app-for-tests");

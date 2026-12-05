@@ -1,6 +1,8 @@
 // Mode choice and "Start the case →". Starting asks the server for a new run,
 // then goes to the play screen for it. With ?fake the fake flag (and any named
 // outcomes) is carried over so the play screen keeps using fixtures.
+// Mounted by case.js, under the case file. Calls POST /api/cases/:caseId/runs
+// (server/api/runs.js); the modes are explained there.
 
 import { el, clear } from "/js/lib/dom.js";
 import { startRun } from "/js/lib/api.js";
@@ -58,6 +60,7 @@ export function mount(root, { caseData }) {
     ),
   );
 
+  // Press one mode pill and describe it.
   function choose(id) {
     mode = id;
     for (const pill of pills) pill.setAttribute("aria-pressed", String(pill.dataset.mode === mode));
@@ -89,6 +92,7 @@ export function mount(root, { caseData }) {
   choose(mode);
 }
 
+// /play.html?run=<runId>, with the fake flag first when faking.
 function playUrl(runId) {
   const fake = new URLSearchParams(location.search).get("fake");
   const parts = [];

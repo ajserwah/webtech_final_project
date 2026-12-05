@@ -1,3 +1,5 @@
+// Tests for the suspect prompt (only that suspect's own details go in), the
+// message history, and cleaning up replies.
 const test = require("node:test");
 const assert = require("node:assert");
 const path = require("path");
