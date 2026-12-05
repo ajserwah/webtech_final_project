@@ -1,3 +1,5 @@
+// Tests for POST /runs/:runId/hints: which clue a hint points at, hint levels
+// and their costs, running out, and two requests at once.
 const test = require("node:test");
 const assert = require("node:assert");
 const { SKIP_DB, startApp, client, fixture, shape, uniqueEmail } = require("./app-for-tests");

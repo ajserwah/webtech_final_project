@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- Case picker: /cases.html. web/js/cases.js loads the player's cases and
+     re-themes the page as cases are picked. -->
 <html lang="en" data-theme="night">
 <head>
     <meta charset="UTF-8">
@@ -30,8 +32,8 @@
         </div>
     </main>
 
-    <!-- Slot for the pixel scene (web/js/pieces/pixel-scene.js, built for the home page).
-         Not mounted yet: cases.js should mount it here once that piece exists. -->
+    <!-- Slot for the pixel scene (web/js/pieces/pixel-scene.js). cases.js mounts
+         it here and swaps its case layer as cases are picked. Decorative. -->
     <div class="cases-scene" data-piece="pixel-scene" aria-hidden="true"></div>
 
     <!-- Page entry module: loads the cases, then mounts pieces -->

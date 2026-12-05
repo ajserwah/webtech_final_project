@@ -3,6 +3,10 @@
 //
 // The AI comes from req.app.locals.chatProvider (see server/chat/provider.js);
 // null means chat is off. Tests put their own provider there.
+// Used by the suspect chat panel (web/js/pieces/suspect-chat.js). Each suspect
+// who has a persona in secret.json can be questioned; the AI plays them, hides
+// what the persona says to hide, and slips when asked the right kind of
+// question. The prompt is built in server/chat/prompt.js.
 const express = require("express");
 const db = require("../db/pool");
 const { ApiError } = require("./errors");
@@ -64,6 +68,8 @@ async function questionsAsked(queryable, userId, caseId) {
   return rows[0].count;
 }
 
+// One suspect's messages in this run, oldest first. queryable is either the
+// pool or a transaction client, so it can be used inside or outside a lock.
 async function conversation(queryable, runId, suspectId) {
   const { rows } = await queryable.query(
     "SELECT role, text FROM chat_messages WHERE run_id = $1 AND suspect_id = $2 ORDER BY id",
@@ -73,6 +79,8 @@ async function conversation(queryable, runId, suspectId) {
 }
 
 // Rejects after ms, so a provider that ignores the abort signal can't hang a request.
+// Whichever settles first wins: the reply, or the timer. On timeout the
+// controller also tells the provider to stop the request.
 function withTimeout(promise, ms, controller) {
   let timer;
   const timeout = new Promise((_, reject) => {
@@ -84,6 +92,8 @@ function withTimeout(promise, ms, controller) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+// POST /api/runs/:runId/chat with { suspectId, message }: ask one question.
+// Answers { reply, messagesLeft }.
 router.post("/runs/:runId/chat", requireUser, async (req, res) => {
   const run = await findOwnRun(req.params.runId, req.user.id);
   if (run.status === "closed") throw runClosed();
@@ -114,6 +124,10 @@ router.post("/runs/:runId/chat", requireUser, async (req, res) => {
   let questionId;
   try {
     await client.query("BEGIN");
+    // An advisory lock is a named lock that guards no row: here the name is
+    // "chat:<player>:<case>", hashed to the number Postgres wants. It is freed at
+    // COMMIT or ROLLBACK. Needed because the cap counts across every run of the
+    // case, so no single row could be locked instead.
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`chat:${req.user.id}:${run.case_id}`]);
     const status = await client.query("SELECT status FROM runs WHERE id = $1", [run.id]);
     if (status.rows[0]?.status !== "active") throw runClosed();
@@ -138,6 +152,7 @@ router.post("/runs/:runId/chat", requireUser, async (req, res) => {
   let reply;
   try {
     const controller = new AbortController();
+    // Tests set chatTimeoutMs to something short.
     const timeoutMs = req.app.locals.chatTimeoutMs ?? TIMEOUT_MS;
     const text = await withTimeout(
       provider.reply({
@@ -152,6 +167,7 @@ router.post("/runs/:runId/chat", requireUser, async (req, res) => {
     if (!reply) throw new Error("the AI sent back an empty reply");
   } catch (err) {
     console.warn(`Suspect chat failed (${provider.name ?? "provider"}, ${run.case_id}/${suspect.id}): ${err.message}`);
+    // Hand the question back: a failed answer must not use up one of the 20.
     await db.query("DELETE FROM chat_messages WHERE id = $1", [questionId]);
     throw chatUnavailable();
   }
@@ -163,6 +179,8 @@ router.post("/runs/:runId/chat", requireUser, async (req, res) => {
   res.json({ reply, messagesLeft: Math.max(0, MESSAGE_CAP - (asked + 1)) });
 });
 
+// GET /api/runs/:runId/chat/:suspectId: the conversation so far, to redraw the
+// chat panel. Works on closed runs too, so a solved case can be read back.
 router.get("/runs/:runId/chat/:suspectId", requireUser, async (req, res) => {
   const run = await findOwnRun(req.params.runId, req.user.id);
   const { suspect } = findChatSuspect(req.app.locals.cases, run.case_id, req.params.suspectId, 404);

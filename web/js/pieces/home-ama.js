@@ -1,5 +1,7 @@
 // Inspector Ama greets the player on the home screen: her portrait and one
 // line on a light card. Nothing to step through, so no Back or Next.
+// Mounted by home.js. Her play-screen card, which does step through her lines,
+// is ama.js.
 
 import { el, clear } from "/js/lib/dom.js";
 
@@ -32,6 +34,9 @@ function portrait() {
   svg.setAttribute("aria-label", "Inspector Ama");
   svg.setAttribute("viewBox", "0 0 12 12");
   svg.setAttribute("shape-rendering", "crispEdges");
+  // Each layer is one colour and an SVG path of 1x1 pixel rectangles on a
+  // 12x12 grid: "M4 0h4v1h-4z" is a box 4 wide and 1 tall at (4, 0). From top
+  // to bottom: hair, skin, eyes, mouth, coat.
   const layers = [
     ["#2A1B3D", "M4 0h4v1h-4z M3 1h6v1h-6z M2 2h8v1h-8z M2 3h1v2h-1z M9 3h1v2h-1z"],
     ["#9C5A3C", "M3 3h6v2h-6z M2 5h8v2h-8z M3 7h6v1h-6z M5 8h2v1h-2z"],

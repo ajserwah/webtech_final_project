@@ -9,6 +9,9 @@
 //   play.html?fake=clues.save.notEvidence
 //   play.html?fake=clues.save.notEvidence,accusation.make.noProof
 // A call whose fixture doesn't exist yet throws ApiError "noFixture".
+// The fixture file for a call is fixtures/<fixture>.<outcome>.json, and the
+// server only serves /fixtures outside production (server/index.js). The API
+// contract the fixtures follow is in fixtures/README.md.
 
 export class ApiError extends Error {
   // retryAfter: seconds to wait, when the server sent Retry-After (429s)
@@ -26,6 +29,7 @@ const FAKE = fakeParam !== null;
 const fakeOutcomes = (fakeParam ?? "").split(",").filter(Boolean);
 const FAKE_DELAY_MS = 300; // so loading states get seen while faking
 
+// Every endpoint below goes through here, so fake mode is one switch.
 async function call({ method = "GET", path, body, fixture }) {
   return FAKE ? fromFixture(fixture) : fromServer(method, path, body);
 }
@@ -35,6 +39,7 @@ async function fromServer(method, path, body) {
   try {
     response = await fetch(`/api${path}`, {
       method,
+      // Send the cc.sid login cookie (same origin only).
       credentials: "same-origin",
       headers: body === undefined ? {} : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -43,6 +48,7 @@ async function fromServer(method, path, body) {
     throw new ApiError("network", "Can't reach the server. Check your connection and try again.");
   }
 
+  // 204 has no body. A body that isn't JSON (a proxy's error page, say) gives null.
   const data = response.status === 204 ? null : await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -59,6 +65,8 @@ async function fromServer(method, path, body) {
 }
 
 async function fromFixture(fixture) {
+  // ?fake=clues.save.notEvidence picks that outcome for clues.save; any call
+  // not named gets its .ok file.
   const chosen = fakeOutcomes.find((name) => name.startsWith(`${fixture}.`));
   const file = chosen ?? `${fixture}.ok`;
 
@@ -69,10 +77,13 @@ async function fromFixture(fixture) {
     throw new ApiError("noFixture", `No example response yet: fixtures/${file}.json`);
   }
   const data = await response.json();
+  // Error fixtures hold the same { error } body the server sends, so pieces
+  // handle fake and real errors alike.
   if (data?.error) throw new ApiError(data.error.code, data.error.message);
   return data;
 }
 
+// Ids go into URL paths escaped, so an odd id can't change the path.
 const id = encodeURIComponent;
 
 // Accounts
@@ -121,5 +132,7 @@ export const chatHistory = (runId, suspectId) =>
   call({ path: `/runs/${id(runId)}/chat/${id(suspectId)}`, fixture: "chat.history" });
 
 // Leaderboard
+// No /api/leaderboard route exists on the server yet; this only works with
+// ?fake for now.
 export const getLeaderboard = () =>
   call({ path: "/leaderboard", fixture: "leaderboard.get" });

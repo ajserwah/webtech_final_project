@@ -1,3 +1,4 @@
+// Tests for the score rule in scoring.js, one part at a time.
 const test = require("node:test");
 const assert = require("node:assert");
 const {

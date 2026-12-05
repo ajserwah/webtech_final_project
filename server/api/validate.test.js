@@ -1,3 +1,4 @@
+// Tests for the request body validator.
 const test = require("node:test");
 const assert = require("node:assert");
 const { validate } = require("./validate");

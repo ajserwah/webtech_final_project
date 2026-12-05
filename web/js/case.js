@@ -4,6 +4,9 @@
 //
 // Opened as /case.html?case=<caseId>. With ?fake and no case, the fixture
 // case is used so the screen can be built before the API exists.
+// Loaded by web/pages/case.html. The player gets here from a card on the case
+// picker and leaves through the start-case piece, which starts a run and opens
+// the play screen.
 
 import { getCase } from "/js/lib/api.js";
 import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
@@ -15,6 +18,8 @@ import { mount as mountStartCase } from "/js/pieces/start-case.js";
 import { mount as mountPixelScene } from "/js/pieces/pixel-scene.js";
 
 const FAKE_CASE_ID = "case-1"; // id in fixtures/cases.get.ok.json
+// Same list as THEMES in server/engine/cases.js; each has colours in
+// web/css/tokens.css. An unknown theme leaves the default (night).
 const THEMES = ["night", "dusk", "dawn", "storm", "midnight", "ember"];
 
 // How each concept is written on screen (same labels as the case picker).
@@ -42,6 +47,8 @@ for (const link of document.querySelectorAll('a[href="/"], a[href="/cases.html"]
 
 load();
 
+// Show "loading", fetch the case file, then either a problem panel or the
+// three pieces. Also the Try again button's handler.
 async function load() {
   if (!caseId) {
     showProblem("No case picked.", "Pick a case to open its file.", pickCase());
@@ -57,6 +64,7 @@ async function load() {
     caseData = await getCase(caseId);
   } catch (error) {
     if (isSignedOut(error)) return sendToSignIn();
+    // Opened by address before the case before it was closed.
     if (error.status === 403 || error.code === "locked") {
       showProblem("This case is locked.", lockedMessage(caseId), pickCase());
       return;
@@ -74,6 +82,7 @@ async function load() {
   mountPixelScene($('[data-piece="pixel-scene"]'), { layer: caseData.id });
   document.title = `${caseData.title} | Case Closed`;
 
+  // An empty <div data-piece="name"> for each piece to draw into.
   const slot = (name) => el("div", { dataset: { piece: name } });
   const pieces = {
     "case-file": slot("case-file"),
@@ -90,17 +99,21 @@ async function load() {
 
 // A case unlocks when the player has closed the case before it.
 function lockedMessage(id) {
+  // The number from an id like "case-3"; NaN for any other id, which falls to
+  // the general message.
   const number = Number(/^case-(\d+)$/.exec(id)?.[1]);
   return number > 1
     ? `Close case ${number - 1} to unlock it.`
     : "Close the case before it to unlock this one.";
 }
 
+// "urls" -> "URLs" from the table; unknown concepts just get a capital letter.
 function conceptLabel(concept) {
   const text = String(concept ?? "");
   return CONCEPT_LABELS[text] ?? text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+// Replace the page body with one alert panel: a title, a message and buttons.
 function showProblem(title, message, ...actions) {
   clear(main).append(
     el("section", { class: "cc-panel case-problem", role: "alert" },

@@ -4,11 +4,14 @@
 // public details (case.json) and their own persona (secret.json personas).
 // Never the culprit, another suspect's secrets, clue text or tokens. Whatever
 // the player types, there is nothing else in the prompt to leak.
+// Called by server/api/chat.js for every question; nothing is cached, so a
+// change to a persona takes effect on the next server start.
 
 // How many earlier messages (player and suspect) go back to the AI. Older ones
 // are dropped: replies are short, and a long history only adds cost.
 const HISTORY_LIMIT = 20;
 
+// "Abena Tetteh" -> "Abena", for the "stay <name>" instruction.
 function firstName(suspect) {
   return suspect.name.split(" ")[0];
 }
@@ -17,6 +20,9 @@ function firstName(suspect) {
 function buildSystemPrompt(caseFile, suspect, persona) {
   const first = firstName(suspect);
   const summary = caseFile.story?.summary ?? "";
+  // The prompt has three parts: who the suspect is and what everyone knows,
+  // their private persona, and the rules for answering (stay in character,
+  // never confess, slip only on the right kind of question, stay school-safe).
   return `You are ${suspect.name} (${suspect.handle}), ${suspect.role}. You are a suspect in a detective game for students learning how websites work. The player is a detective questioning you by text chat.
 
 What everyone knows: ${summary}
@@ -45,6 +51,7 @@ function buildMessages(history, question) {
   // The conversation has to start with the player.
   while (recent.length && recent[0].role !== "player") recent.shift();
   const messages = recent.map((row) => ({
+    // Our roles to the AI API's: the player is "user", the suspect "assistant".
     role: row.role === "player" ? "user" : "assistant",
     content: row.text,
   }));
@@ -68,11 +75,15 @@ function cleanReply(text) {
   let reply = String(text ?? "").trim();
   if (MARKUP.test(reply)) return "";
   // Models sometimes wrap a spoken line in quotes.
+  // The whole reply is one quoted line with no other quotes in it.
   if (/^"[^"]*"$/.test(reply)) reply = reply.slice(1, -1).trim();
+  // Squash runs of blank lines to one blank line.
   reply = reply.replace(/\n{3,}/g, "\n\n");
   if (reply.length > REPLY_LIMIT) {
     const cut = reply.slice(0, REPLY_LIMIT);
     const lastStop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+    // Cut at the last full sentence (keeping its . ? or !); with no sentence end
+    // to cut at, cut mid-way and add an ellipsis.
     reply = lastStop > 0 ? cut.slice(0, lastStop + 1) : cut.trimEnd() + "…";
   }
   return reply;

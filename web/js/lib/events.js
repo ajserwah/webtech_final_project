@@ -7,18 +7,23 @@
 //   emit("clueSaved", { clueId, notebookText, amaReaction });
 //   stop(); // stop listening, e.g. when a piece is removed
 
+// One shared EventTarget per page acts as the message bus. Events only travel
+// inside this page: nothing goes to the server.
 const bus = new EventTarget();
 
+// Tell every listener for name. detail is the event's data.
 export function emit(name, detail = {}) {
   bus.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
+// Listen for name; returns a function that stops listening.
 export function on(name, handler) {
   const listener = (event) => handler(event.detail);
   bus.addEventListener(name, listener);
   return () => bus.removeEventListener(name, listener);
 }
 
+// Listen for the next name event only.
 export function once(name, handler) {
   const stop = on(name, (detail) => {
     stop();

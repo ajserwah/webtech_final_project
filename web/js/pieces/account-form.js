@@ -3,11 +3,14 @@
 // 40 characters, a valid email, a password of 8 characters to 72 bytes) so the
 // player gets plain words before anything is sent. On success it announces
 // signedIn { player } and the page decides where to go next.
+// Mounted by sign-in.js. The server checks everything again
+// (server/api/auth.js); these checks are only for friendlier messages.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit } from "/js/lib/events.js";
 import { login, register } from "/js/lib/api.js";
 
+// Copies of the server's limits in server/api/auth.js: keep them in step.
 const NAME_MAX = 40;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX_BYTES = 72;
@@ -56,6 +59,8 @@ export function mount(root, { mode: startMode = "signIn" } = {}) {
     ),
   );
 
+  // Show the current mode: title, pills, which fields and hints appear, and
+  // the password manager hint (new-password vs current-password).
   function draw() {
     const copy = MODES[mode];
     title.textContent = copy.title;
@@ -70,6 +75,7 @@ export function mount(root, { mode: startMode = "signIn" } = {}) {
     for (const pill of Object.values(pills)) pill.disabled = busy;
   }
 
+  // Change between sign in and create account, clearing old errors.
   function switchMode(key, focusEmail = false) {
     if (busy || !MODES[key]) return;
     mode = key;
@@ -80,6 +86,7 @@ export function mount(root, { mode: startMode = "signIn" } = {}) {
     if (focusEmail) emailField.input.focus();
   }
 
+  // Submit: check the fields, then call register or login.
   async function send(event) {
     event.preventDefault();
     if (busy) return;
@@ -120,6 +127,7 @@ export function mount(root, { mode: startMode = "signIn" } = {}) {
     }
   }
 
+  // Words for each error code the auth routes send.
   function showError(error) {
     if (error.code === "badLogin") {
       say("That email and password don't match an account. Check them and try again.");
@@ -183,6 +191,7 @@ function checkEmail(email) {
 
 function checkNewPassword(password) {
   if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
+  // Byte length, as bcrypt counts bytes (see server/api/auth.js).
   if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) return "That password is too long. Try a shorter one.";
   return "";
 }

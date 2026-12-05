@@ -1,3 +1,14 @@
+// Server entry point (npm start / npm run dev).
+//
+// The game runs on two separate web origins so that case sites can never read
+// the player's login cookie or call the game API:
+//   game origin   the game itself: pages in web/, the JSON API in server/api,
+//                 login sessions and suspect chat
+//   sites origin  the fake websites players investigate inside the browser
+//                 frame (server/sites), with no session at all
+// One process can run either or both, picked by SERVE (server/serve-config.js).
+// On Render each origin is its own service (render.yaml).
+
 const fs = require("fs");
 const path = require("path");
 
@@ -71,7 +82,9 @@ if (config.game) {
 
   const gameServer = http.createServer(gameApp);
 
-  // Initialize Socket.io on the game origin
+  // Initialize Socket.io on the game origin. Nothing listens on it yet: suspect
+  // chat uses plain HTTP (server/api/chat.js). Kept so live features can be
+  // added later without changing how the server starts.
   const io = new Server(gameServer);
 
   gameServer.listen(config.portGame, () => {
@@ -87,7 +100,8 @@ if (config.sites) {
   // Case pages: /r/<siteKey>/<page path>, plus /reporter.js. No session here.
   sitesApp.use(require("./sites"));
 
-  // Placeholder case page
+  // Placeholder page at the bare sites address, so a health check or a person
+  // opening the root sees the service is up. Real case pages live under /r/.
   sitesApp.get("/", (req, res) => {
     res.send(`
       <!DOCTYPE html>

@@ -1,3 +1,4 @@
+// Tests for picking a chat provider from AI_PROVIDER and the daily AI limit.
 const test = require("node:test");
 const assert = require("node:assert");
 const { createChatProvider, createFakeProvider, withDailyLimit, DailyLimitReached, DEFAULT_DAILY_LIMIT } = require("./provider");

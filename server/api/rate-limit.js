@@ -8,6 +8,9 @@
 // retryAfter is whole seconds until the next hit would be allowed.
 // Keys with no recent hits are swept at most once per window, so the map
 // does not grow forever.
+// Used by clue checks (clues.js) and suspect chat (chat.js) to stop guessing
+// and runaway AI costs. The counts live in memory, so they reset on restart and
+// are not shared between processes; fine for one Render instance.
 
 function createRateLimiter({ limit, windowMs, now = Date.now }) {
   if (!Number.isInteger(limit) || limit < 1) throw new Error("limit must be a positive integer");
@@ -16,12 +19,15 @@ function createRateLimiter({ limit, windowMs, now = Date.now }) {
   const hits = new Map(); // key -> array of timestamps, oldest first
   let lastSweep = now();
 
+  // Drop timestamps that have fallen out of the window. Returns the same array
+  // when nothing is dropped, so sweep() can tell whether anything changed.
   function recent(times, at) {
     let i = 0;
     while (i < times.length && times[i] <= at - windowMs) i++;
     return i === 0 ? times : times.slice(i);
   }
 
+  // Forget keys whose hits have all expired.
   function sweep() {
     const at = now();
     for (const [key, times] of hits) {
@@ -39,6 +45,8 @@ function createRateLimiter({ limit, windowMs, now = Date.now }) {
     const times = recent(hits.get(key) ?? [], at);
     if (times.length >= limit) {
       hits.set(key, times);
+      // The oldest hit leaves the window at times[0] + windowMs: that is when a
+      // slot frees up. At least 1 second so clients never retry instantly.
       const retryAfter = Math.max(1, Math.ceil((times[0] + windowMs - at) / 1000));
       return { allowed: false, retryAfter };
     }

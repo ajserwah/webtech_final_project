@@ -17,6 +17,13 @@
 // can edit the address and press Enter (or Go) to open any path on this run's
 // case site, including pages no tab links to. Escape puts the address back.
 // Without that tool the bar stays read-only.
+// Mounted by play.js, last, so every listener hears its first pageOpened.
+// siteBase (from GET /api/runs/:runId) is this run's case-site address,
+// e.g. http://localhost:3001/r/<siteKey>. The case site is a different origin
+// from the game, so the browser itself keeps the two apart: the page in the
+// iframe can't read the game page, its cookies or its storage, and the game can
+// only talk to it by postMessage (lib/reporter.js). The sites origin in turn
+// only lets the game origin frame its pages (frame-ancestors, server/sites).
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit } from "/js/lib/events.js";
@@ -40,6 +47,7 @@ export function mount(root, { run, caseData }) {
     ? el("iframe", {
         class: "play-frame__site",
         title: "Case website",
+        // Don't tell the case site which game page framed it.
         referrerpolicy: "no-referrer",
       })
     : el("p", { class: "play-frame__missing" }, "This case's website isn't available yet.");
@@ -61,6 +69,7 @@ export function mount(root, { run, caseData }) {
     ),
   );
 
+  // Light the tab for page (aria-current), and only that one.
   function markTab(page) {
     pages.forEach((p, i) => {
       if (p === page) tabs[i].setAttribute("aria-current", "page");
@@ -68,6 +77,7 @@ export function mount(root, { run, caseData }) {
     });
   }
 
+  // A tab was clicked (or the start page on load): load it in the frame.
   function open(page) {
     current = page;
     shownPath = page.path;
@@ -101,6 +111,8 @@ export function mount(root, { run, caseData }) {
 
   // The full address on the sites origin for a case path
   function siteUrl(path) {
+    // Drop the path's leading "/" and make sure the base ends in one, so the path
+    // is added under /r/<siteKey>/ instead of replacing it.
     return new URL(path.replace(/^\//, ""), `${siteBase.replace(/\/$/, "")}/`).href;
   }
 
@@ -191,6 +203,8 @@ export function mount(root, { run, caseData }) {
     if (host) {
       const lower = text.toLowerCase();
       for (const prefix of [`http://${host}`, `https://${host}`, host]) {
+        // Pasted the full address? Strip the host when what follows it is a path, a
+        // query, a fragment or nothing, so "localhost:3001x" isn't mistaken for it.
         if (lower.startsWith(prefix.toLowerCase()) && /^[/?#]|^$/.test(text.slice(prefix.length))) {
           text = text.slice(prefix.length) || "/";
           break;
@@ -210,6 +224,7 @@ export function mount(root, { run, caseData }) {
       return { error: outside };
     }
     const root = new URL(`${base}/`);
+    // Still on the sites origin and still under /r/<siteKey>/ after resolving.
     if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) return { error: outside };
     const path = `/${url.pathname.slice(root.pathname.length)}${url.search}`;
     return { path, href: `${path}${url.hash}` };
@@ -223,6 +238,8 @@ export function mount(root, { run, caseData }) {
     }
   }
 
+  // reporter.js reports the page's path on each load (ready) and on in-page
+  // address changes such as history.pushState (navigated).
   onReporter("ready", ({ path }) => followed(path));
   onReporter("navigated", ({ path }) => followed(path));
 

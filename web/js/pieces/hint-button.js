@@ -1,6 +1,8 @@
 // "Get a hint" in the header. The server records the hint before sending it,
 // then Ama reads it out (she listens for hintShown). Once the case is closed
 // there's nothing left to hint at, so the button stays off.
+// Mounted by play.js. Calls POST /api/runs/:runId/hints (server/api/hints.js),
+// which also charges the hint's cost against the final score.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
@@ -15,6 +17,7 @@ export function mount(root, { run }) {
 
   clear(root).append(el("div", { class: "play-hint" }, error, button));
 
+  // Enable or disable the button from the two flags.
   function draw() {
     button.disabled = busy || closed;
     if (closed) {
@@ -23,6 +26,7 @@ export function mount(root, { run }) {
     }
   }
 
+  // Ask the server for the next hint and announce it.
   async function ask() {
     if (busy || closed) return;
     const hadFocus = document.activeElement === button;
@@ -47,6 +51,7 @@ export function mount(root, { run }) {
     }
   }
 
+  // The accusation panel emits this; only a correct one closes the case.
   on("accusationMade", ({ result }) => {
     if (result !== "correct") return;
     closed = true;

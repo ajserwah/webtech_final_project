@@ -4,6 +4,10 @@
 //
 // No session middleware here on purpose: case pages must never see the
 // game's login cookie.
+// Mounted by server/index.js on the sites origin. The game's play screen loads
+// these pages in its browser frame (an iframe, web/js/pieces/browser-frame.js)
+// using the siteBase address from GET /api/runs/:runId. Anyone with the address
+// can open it, which is why the site key is long and random.
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
@@ -15,10 +19,13 @@ const { publicOrigin } = require("../serve-config");
 const REPORTER_FILE = path.join(__dirname, "..", "..", "reporter", "reporter.js");
 
 // Site keys are base64url (see newSiteKey in server/api/runs.js).
+// Letters, digits, "_" and "-" only, so a bad key is refused before any query.
 const SITE_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 
 const router = express.Router();
 
+// The game's address, the only page allowed to frame case pages (see the
+// Content-Security-Policy below).
 function gameOrigin() {
   return publicOrigin(process.env.GAME_ORIGIN, `http://localhost:${process.env.PORT_GAME || 3000}`);
 }
@@ -28,6 +35,8 @@ function notFound(res) {
 }
 
 router.use((req, res, next) => {
+  // nosniff: browsers must trust our Content-Type and never guess, so a text
+  // response can't be run as a script.
   res.set("X-Content-Type-Options", "nosniff");
   next();
 });
@@ -46,8 +55,11 @@ router.get("/reporter.js", async (req, res) => {
 });
 
 // /r/<key> without the trailing slash: send the browser to the home page.
+// Without the slash, relative links on the home page would resolve against
+// /r/ and miss the run's folder. The query string is kept.
 router.get(/^\/r\/([^/]+)$/, (req, res) => {
   if (!SITE_KEY.test(req.params[0])) return notFound(res);
+  // Everything from the "?" on, or "" when there's no query.
   const query = req.originalUrl.slice(req.originalUrl.split("?")[0].length);
   res.redirect(301, `/r/${req.params[0]}/${query}`);
 });
@@ -64,12 +76,17 @@ function setCaseCookies(res, cookies, siteKey) {
     res.cookie(cookie.name, cookie.value, {
       path: `/r/${siteKey}${cookie.path}`,
       sameSite: "lax",
+      // Send the value as written (no URL-encoding), so the Cookie jar and the
+      // browser's own dev tools show the same text. Values are limited to safe
+      // characters by the loader.
       encode: String,
       ...(expires && expires > new Date() ? { expires } : {}),
     });
   }
 }
 
+// /r/<siteKey>/<page path>: req.params[0] is the key, req.params[1] the path
+// (starting with "/"). The query string is read from originalUrl.
 router.get(/^\/r\/([^/]+)(\/.*)$/, async (req, res) => {
   const siteKey = req.params[0];
   const pagePath = req.params[1];
@@ -90,6 +107,8 @@ router.get(/^\/r\/([^/]+)(\/.*)$/, async (req, res) => {
   if (!page) return notFound(res);
 
   res.set({
+    // no-store: the page holds this run's tokens. no-referrer: links out of a
+    // case page don't tell other sites the run's secret address.
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
     // Shown in an iframe on the game origin, so no X-Frame-Options here.

@@ -1,5 +1,7 @@
 // Creates the tables from schema.sql. Safe to run again.
 // Usage: npm run db:setup
+// Run it once on a new database, and again after schema.sql changes. On Render
+// it runs before each start of the game service (render.yaml).
 const fs = require("fs");
 const path = require("path");
 
@@ -16,9 +18,12 @@ async function setup() {
   const sql = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
   const pool = getPool();
   try {
+    // The whole file goes in one query: pg runs several statements when no
+    // params are given.
     await pool.query(sql);
     console.log("Database schema is ready.");
   } finally {
+    // Close the pool so the script can exit.
     await pool.end();
   }
 }

@@ -1,6 +1,8 @@
 // The case's suspects as Suspect rows: full name, role and handle, each in
 // its suspect colour (suspect-1 to suspect-4, in script order), with the
 // suspect's statement under it when the case has one.
+// Mounted by case.js. The colours match the ones the play screen gives each
+// suspect (crime board, chat), so a suspect looks the same everywhere.
 
 import { el, clear } from "/js/lib/dom.js";
 
@@ -35,6 +37,7 @@ export function mount(root, { caseData }) {
 
 // suspect-1 is the base cc-suspect colour; 2 to 4 have modifiers.
 function colourClass(index) {
+  // 1 to 4, then round again for a fifth suspect.
   const n = (index % 4) + 1;
   return n === 1 ? "" : `cc-suspect--${n}`;
 }

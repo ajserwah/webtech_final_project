@@ -1,4 +1,10 @@
 /* Case Closed design system — generated from tokens.json */
+/* Every colour, size and font the game uses, as CSS variables. Loaded first
+   on every game page. Night is the default theme (:root); each case sets its
+   own with data-theme on <html> (case.js, cases.js and play.js read the
+   case's "theme"), and that block swaps the colours. Generated: change the
+   design system's tokens and regenerate rather than editing by hand, or the
+   next generation undoes the change. */
 :root, [data-theme="night"] {
   --ground: #0b1026; /* Page background of every game screen. Changes with the case theme. Also the code viewer background. */
   --panel: #131a3a; /* Dark panels on the ground: Toolkit, notebook, browser frame, case details. */
@@ -39,6 +45,7 @@
   --shadow-wordmark: 5px 5px 0 #eef1ff; /* The CASE CLOSED wordmark. */
   --shadow-key: 0 5px 0 #141310; /* Keycap drop under step numbers and Ama’s portrait. */
 }
+/* The other case themes. Each one only replaces the colours that change. */
 [data-theme="dusk"] {
   --ground: #1f0e24;
   --panel: #2a1530;
@@ -120,6 +127,7 @@
   --shadow-panel: 8px 8px 0 #6b3527;
 }
 :root {
+  /* Spacing, radii, borders, tilts and type: the same in every theme. */
   --space-1: 4px; /* Gaps inside chips and counters. */
   --space-2: 8px; /* Gaps between tags, tabs and pills. */
   --space-3: 12px; /* Gaps inside cards between label and title. */
@@ -162,6 +170,7 @@
   --text-wordmark: 700 26px/1.1 var(--font-pixel); /* The wordmark only. */
   --text-stamp: 700 24px/1.1 var(--font-pixel); /* The evidence stamp only. */
 }
+/* Text style helper classes, one per text token above. */
 .hero {
   font-family: var(--font-display);
   font-size: 96px;

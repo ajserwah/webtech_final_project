@@ -1,3 +1,6 @@
+// Tests for suspect chat with stand-in providers (no real AI is ever called):
+// the question cap across suspects and runs, two questions at once, failures
+// and timeouts that give the question back, and what the AI is sent.
 const test = require("node:test");
 const assert = require("node:assert");
 const { SKIP_DB, startApp, loadTestCases, client, fixture, shape, uniqueEmail } = require("./app-for-tests");

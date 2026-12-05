@@ -1,3 +1,4 @@
+// Tests for the sliding-window rate limiter, on a fake clock so no test waits.
 const test = require("node:test");
 const assert = require("node:assert");
 const { createRateLimiter } = require("./rate-limit");

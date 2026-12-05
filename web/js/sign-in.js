@@ -6,6 +6,8 @@
 // Opened as /sign-in.html, /sign-in.html?mode=register or
 // /sign-in.html?next=/play.html%3Frun%3Dr_8f3k2q. With ?fake the default
 // answer is "signed in"; use ?fake=me.get.signedOut to see the form.
+// Loaded by web/pages/sign-in.html. lib/sign-in.js builds the links that bring
+// players here from other pages.
 
 import { getMe, logout } from "/js/lib/api.js";
 import { el, clear, $ } from "/js/lib/dom.js";
@@ -21,6 +23,8 @@ for (const link of document.querySelectorAll('a[href="/"]')) link.href = keepFak
 
 load();
 
+// Ask the server who is signed in and show the matching view. Also the Try
+// again button's handler.
 async function load() {
   clear(main).append(
     el("p", { class: "account-loading cc-eyebrow", role: "status" }, "Checking your account…"),
@@ -40,6 +44,8 @@ async function load() {
   showSignedIn(me.player);
 }
 
+// The account form announces signedIn when register or login works; then the
+// player moves on to nextHref.
 function showForm() {
   const slot = el("div", { dataset: { piece: "account-form" } });
   clear(main).append(slot);
@@ -47,6 +53,7 @@ function showForm() {
   mountAccountForm(slot, { mode: params.get("mode") === "register" ? "register" : "signIn" });
 }
 
+// Signed in already: say who, with Carry on and Sign out.
 function showSignedIn(player) {
   const message = el("p", { class: "account-message", role: "alert", tabindex: "-1" });
   const signOut = el("button", { class: "cc-btn", type: "button", onClick: doSignOut }, "Sign out");
@@ -94,6 +101,8 @@ function showProblem(text) {
 // Only a path on this site: "/play.html?run=…" yes, "//evil.example" or
 // "https://…" no, so a link can't send the player somewhere else after sign-in.
 function safeNext(value) {
+  // "//host" and "/\host" are both read by browsers as another site's address
+  // (protocol-relative), so they are refused before the URL check below.
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
   try {
     const url = new URL(value, location.origin);

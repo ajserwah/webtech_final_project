@@ -2,11 +2,14 @@
 // signed in, a "Sign in" link when not. The home page works either way, so
 // nothing here sends the player anywhere; if the check fails the slot stays
 // empty rather than showing an error in the header.
+// Mounted by home.js into data-piece="account".
 
 import { el, clear } from "/js/lib/dom.js";
 import { getMe } from "/js/lib/api.js";
 import { isSignedOut, signInHref } from "/js/lib/sign-in.js";
 
+// Every piece exports mount(root, context): draw into root, using what the
+// page's entry file passes in. Pieces never import each other.
 export async function mount(root) {
   clear(root);
   let me;
