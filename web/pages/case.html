@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- Case file: /case.html?case=<caseId>. web/js/case.js loads the case and mounts
+     the case file, the suspects and the mode picker that starts a run. -->
 <html lang="en" data-theme="night">
 <head>
     <meta charset="UTF-8">
@@ -21,7 +23,7 @@
         <p class="case-loading cc-eyebrow" role="status">Opening the case file…</p>
     </main>
 
-    <!-- Slot for the pixel scene piece (being built for the home page). Decorative. -->
+    <!-- Slot for the pixel scene piece; case.js mounts it with the case's layer. Decorative. -->
     <div class="case-scene" data-piece="pixel-scene" aria-hidden="true"></div>
 
     <!-- Page entry module: loads the case, then mounts pieces -->

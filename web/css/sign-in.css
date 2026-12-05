@@ -1,7 +1,9 @@
 /* Sign-in page. A quiet screen: one panel in focus, nothing else competing.
    Layout and form fields only; every colour, radius and shadow is a token.
    The design system has no input component, so fields follow its rules:
-   3px outlines, the button radius, mono labels, a 3px action focus ring. */
+   3px outlines, the button radius, mono labels, a 3px action focus ring.
+   Loaded by web/pages/sign-in.html (script: web/js/sign-in.js, form in
+   web/js/pieces/account-form.js). */
 
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
 

@@ -1,6 +1,7 @@
 /* Home screen. A loud screen: wordmark, big type, one sticker, Ama, and the
    pixel scene along the bottom. Layout only; every colour, radius and shadow
-   comes from tokens.css and components.css. */
+   comes from tokens.css and components.css.
+   Loaded by web/pages/index.html (script: web/js/home.js). */
 
 body {
   margin: 0;

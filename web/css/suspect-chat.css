@@ -1,7 +1,8 @@
 /* Suspect chat piece (web/js/pieces/suspect-chat.js). Load after tokens.css
    and components.css. Design-system tokens only, no hex values.
    The design system has no text field or chat line yet: these are stand-ins
-   until it does, then they move there and this file shrinks. */
+   until it does, then they move there and this file shrinks.
+   Loaded by web/pages/play.html and the development page dev-chat.html. */
 
 .chat { display: flex; flex-direction: column; gap: var(--space-4); }
 /* The piece hides parts with the hidden attribute; flex rules mustn't undo it. */

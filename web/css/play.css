@@ -1,5 +1,8 @@
 /* Play screen. The quiet screen: no scene, no hero card, one panel in focus.
-   Layout only; every colour, radius and shadow comes from tokens.css. */
+   Layout only; every colour, radius and shadow comes from tokens.css.
+   Loaded by web/pages/play.html (script: web/js/play.js), after
+   suspect-chat.css. Each piece play.js mounts gets a grid area below by its
+   data-piece name. */
 
 body { margin: 0; min-height: 100vh; }
 
@@ -33,6 +36,9 @@ body { margin: 0; min-height: 100vh; }
 .play-clock__hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ---------- Main grid ---------- */
+/* Two columns: the case site and Ama on the left, the Toolkit and notebook
+   (where the investigating happens) on the right, then the board, chat and
+   accusation underneath. */
 .play-main {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
