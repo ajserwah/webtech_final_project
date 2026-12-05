@@ -12,6 +12,8 @@
 //   anything else        → setAttribute(name, String(value))
 // children: a node, a string or number, or an array of these (nested arrays
 // and null/false are allowed, so conditional children are easy).
+// Every piece builds its HTML with el(), so user and case text can't inject
+// markup or scripts (no innerHTML anywhere in the pieces).
 
 export function el(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
@@ -21,6 +23,7 @@ export function el(tag, attributes = {}, ...children) {
 
     if (name === "dataset") {
       Object.assign(node.dataset, value);
+    // "onClick" -> "click": on, then a capital letter, then the event name.
     } else if (/^on[A-Z]/.test(name) && typeof value === "function") {
       node.addEventListener(name.slice(2).toLowerCase(), value);
     } else if (value === true) {
@@ -36,8 +39,10 @@ export function el(tag, attributes = {}, ...children) {
 
 // Add children (same rules as el) to an existing node.
 export function append(node, children) {
+  // Flatten any depth of nested arrays into one list.
   for (const child of [children].flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue;
+    // append() with a string makes a text node, never parsed HTML.
     node.append(child instanceof Node ? child : String(child));
   }
   return node;

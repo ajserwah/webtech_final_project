@@ -4,6 +4,7 @@
 //
 // Opened as /cases.html. With ?fake the fixture list is used; the open link
 // keeps ?fake so the case file is faked too.
+// Loaded by web/pages/cases.html. Signed-out players are sent to sign in.
 
 import { listCases } from "/js/lib/api.js";
 import { isSignedOut, sendToSignIn } from "/js/lib/sign-in.js";
@@ -14,6 +15,7 @@ import { mount as mountCaseList } from "/js/pieces/case-list.js";
 import { mount as mountCaseStage } from "/js/pieces/case-stage.js";
 import { mount as mountPixelScene } from "/js/pieces/pixel-scene.js";
 
+// Same list as THEMES in server/engine/cases.js (colours in web/css/tokens.css).
 const THEMES = ["night", "dusk", "dawn", "storm", "midnight", "ember"];
 
 // How each concept is written on screen. cases.list sends lowercase ids.
@@ -47,6 +49,8 @@ on("caseSelected", ({ caseId, theme }) => {
 
 load();
 
+// Fetch the list, add the labels the pieces show, and mount them. Also the
+// Try again button's handler.
 async function load() {
   clear(board).append(
     el("p", { class: "cases-loading cc-eyebrow", role: "status" }, "Fetching the case files…"),
@@ -68,6 +72,7 @@ async function load() {
 
   const context = {
     cases: [...cases]
+      // The server already sorts by number; sorting again keeps fixtures honest.
       .sort((a, b) => a.number - b.number)
       .map((item) => ({
         ...item,
@@ -89,6 +94,7 @@ async function load() {
   mountCaseList(list, context);
 }
 
+// Replace the board with one alert panel and a Try again button.
 function showProblem(message) {
   clear(board).append(
     el("section", { class: "cc-panel cases-error", role: "alert" },

@@ -9,6 +9,9 @@
 // alphabet), so lowercase runs like "22height" in a data: URL never count.
 // Prefers a run with a digit in it; a token can be all letters, though.
 export function findToken(text) {
+  // Eight characters from the token alphabet ([2-9A-HJKMNP-Z] is 2-9 and A-Z
+  // without I, L and O), not touching another letter or digit on either side
+  // (the lookbehind and lookahead), so it must be a whole word.
   const candidates = String(text ?? "").match(/(?<![A-Za-z0-9])[2-9A-HJKMNP-Z]{8}(?![A-Za-z0-9])/g) ?? [];
   return candidates.find((word) => /[0-9]/.test(word)) ?? candidates[0] ?? null;
 }
@@ -28,6 +31,7 @@ export function waitWords(seconds) {
   const s = Math.ceil(Number(seconds));
   if (!Number.isFinite(s) || s <= 0) return null;
   if (s < 60) return s === 1 ? "1 second" : `${s} seconds`;
+  // Round up: 61 seconds is "2 minutes", never less than the real wait.
   const m = Math.ceil(s / 60);
   return m === 1 ? "1 minute" : `${m} minutes`;
 }

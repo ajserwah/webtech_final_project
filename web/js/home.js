@@ -1,6 +1,9 @@
 // Home screen entry. The hero and the "Pick a case" link are plain HTML, so
 // the page works before this runs; this file mounts the pieces and keeps
 // ?fake on every link out of the page.
+// Loaded by web/pages/index.html. Each piece mounts into an element marked
+// data-piece="..." in that page. The same keepFake helper is copied into each
+// page's entry file (cases.js, case.js, sign-in.js) rather than shared.
 
 import { $ } from "/js/lib/dom.js";
 
@@ -25,6 +28,7 @@ function keepFake(href) {
   const fake = params.get("fake");
   if (fake === null) return href;
   const url = new URL(href, location.origin);
+  // A bare ?fake stays bare; ?fake=a,b keeps its outcome list.
   const flag = fake ? `fake=${encodeURIComponent(fake)}` : "fake";
   return `${url.pathname}${url.search ? `${url.search}&` : "?"}${flag}${url.hash}`;
 }

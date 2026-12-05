@@ -1,6 +1,8 @@
 // The case file itself: the tilted hero card ("Case 1 · HTML" over the
 // title, fact tags, the content notes, the screen's one sticker) and the
 // briefing: the story summary, then Ama's intro in her own words.
+// Mounted by case.js. Ama (Inspector Ama) is the detective who guides the
+// player through every case; her lines come from the case package.
 
 import { el, clear } from "/js/lib/dom.js";
 
@@ -9,6 +11,8 @@ export function mount(root, { caseData, conceptLabel = caseData.concept }) {
   const story = caseData.story ?? {};
   const notes = caseData.contentNotes ?? [];
 
+  // The small fact tags under the title. Missing facts give null, which el()
+  // skips.
   const tags = [
     el("span", { class: "cc-tag cc-tag--concept" }, conceptLabel),
     caseData.label ? el("span", { class: "cc-tag" }, caseData.label) : null,
@@ -47,6 +51,7 @@ export function mount(root, { caseData, conceptLabel = caseData.concept }) {
   );
 }
 
+// "1 clue", "3 clues".
 function plural(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }

@@ -2,6 +2,12 @@
 // the clues pinned on the crime board and decides the result; the client
 // never knows the culprit. A wrong or unproven accusation lets the player
 // keep going. Ama reads the line out (she listens for accusationMade).
+// Mounted by play.js. Calls POST /api/runs/:runId/accusation
+// (server/api/accusation.js). Results: correct (the culprit, with every
+// required clue pinned on them: the case closes), noProof (the culprit, but the
+// board doesn't prove it yet; no penalty) and wrong (anyone else; costs 10).
+// The panel keeps its own copy of the pins, from clueLinked, only to show
+// what is pinned on each suspect.
 
 import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
@@ -41,6 +47,8 @@ export function mount(root, { run, caseData }) {
     ),
   );
 
+  // Redraw the suspect buttons and the Accuse button from the current state,
+  // putting focus back on the suspect it was on.
   function draw() {
     eyebrow.textContent = links.length === 1 ? "1 clue pinned" : `${links.length} clues pinned`;
 
@@ -96,6 +104,8 @@ export function mount(root, { run, caseData }) {
       emit("accusationMade", {
         result,
         line,
+        // Spreading false adds nothing, so each field is only included when the
+        // server sent it.
         ...(score !== undefined && { score }),
         ...(scoreBreakdown !== undefined && { scoreBreakdown }),
         ...(lessonCard !== undefined && { lessonCard }),
@@ -110,6 +120,8 @@ export function mount(root, { run, caseData }) {
     }
   }
 
+  // Prefer the full list the server sent back; fall back to applying the one
+  // change.
   on("clueLinked", ({ clueId, suspectId, linked, links: serverLinks }) => {
     if (Array.isArray(serverLinks)) {
       links = serverLinks.map((link) => ({ clueId: link.clueId, suspectId: link.suspectId }));

@@ -7,6 +7,8 @@
 // ("Start 100", "Hints −5", ...) so players see why they got it. Servers
 // without the field just show the score. If the accusation event carries no
 // breakdown, the run is fetched once to look for one.
+// Mounted by play.js into the overlay slot in play.html. The scoring rule
+// itself is server-side only (server/engine/scoring.js); this only shows it.
 
 import { el, clear } from "/js/lib/dom.js";
 import { on } from "/js/lib/events.js";
@@ -26,6 +28,8 @@ export function mount(root, { run, caseData, casesHref = "/cases.html" }) {
   root.hidden = true;
   const scoreSlot = el("div", { class: "play-closed__score-slot" });
 
+  // Build and show the panel. moveFocus is true at the moment of closing, so
+  // keyboard and screen reader users land on the stamp; not on a page load.
   function show({ score, scoreBreakdown, lessonCard }, moveFocus) {
     const title = el("h2", { class: "play-closed__title", id: "closed-title", tabindex: "-1" },
       el("span", { class: "cc-stamp" }, "CASE CLOSED"),
@@ -56,6 +60,8 @@ export function mount(root, { run, caseData, casesHref = "/cases.html" }) {
     }
   }
 
+  // The score and its breakdown, in their own slot so a late breakdown can be
+  // drawn in without rebuilding the panel.
   function drawScore(score, breakdown) {
     const hasScore = score !== null && score !== undefined;
     scoreSlot.hidden = !hasScore;
@@ -107,6 +113,7 @@ function signed(n) {
 // A lesson-card part is plain text with paragraphs split by blank lines; its
 // first paragraph is the part's heading ("How web pages work").
 function lessonPart(text) {
+  // Split on a blank line (newline, optional spaces, newline).
   const [heading, ...paragraphs] = String(text).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   return el("section", { class: "play-closed__part" },
     paragraphs.length ? el("h4", { class: "play-closed__part-title" }, heading) : el("p", {}, heading),

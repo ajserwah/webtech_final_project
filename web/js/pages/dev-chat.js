@@ -5,8 +5,10 @@ import { el, $ } from "/js/lib/dom.js";
 import { mount } from "/js/pieces/suspect-chat.js";
 
 const root = $("#chat");
+// Defaults to the fixture run, so dev-chat.html?fake works with no server.
 const runId = new URLSearchParams(location.search).get("run") ?? "r_8f3k2q"; // the fixtures' run
 
+// Top-level await works because this is an ES module.
 try {
   const run = await api.getRun(runId);
   const caseFile = await api.getCase(run.caseId);

@@ -22,6 +22,7 @@ export function matchPage(pages, address) {
     if (listed.query === asked.query) return { page, exact: page };
     samePath.push({ page, query: listed.query });
   }
+  // One listed page on this path but a different query: light its tab anyway.
   if (samePath.length === 1) return { page: samePath[0].page, exact: null };
   const plain = samePath.find((entry) => entry.query === "");
   return { page: plain?.page ?? null, exact: null };
@@ -39,6 +40,8 @@ function splitAddress(address) {
   return { path, query: new URLSearchParams(entries).toString() };
 }
 
+// Plain code-point order, the same as the server's compare in
+// server/engine/cases.js, so both sort queries alike.
 function compare(a, b) {
   if (a < b) return -1;
   return a > b ? 1 : 0;

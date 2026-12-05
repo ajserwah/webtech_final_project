@@ -12,6 +12,9 @@
 // server: picking a suspect fetches it with api.chatHistory, and nothing is
 // kept in storage. Replies are untrusted text and only ever go in through
 // el(), never innerHTML.
+// Mounted by play.js in every mode, and by the development page dev-chat.js.
+// The server side is server/api/chat.js: an AI plays each suspect from their
+// persona, and the whole case allows a fixed number of questions.
 
 import * as api from "/js/lib/api.js";
 import { el, clear } from "/js/lib/dom.js";
@@ -114,6 +117,7 @@ export function mount(element, { runId, suspects, closed = false }) {
     return chats.get(id);
   }
 
+  // Switch to a suspect. Their conversation is fetched the first time only.
   function select(id) {
     const isNew = !chats.has(id);
     current = id;
@@ -122,6 +126,8 @@ export function mount(element, { runId, suspects, closed = false }) {
     if (isNew) load(id);
   }
 
+  // Fetch one suspect's conversation and the questions left. Draws only if
+  // the player is still looking at that suspect when it arrives.
   async function load(id) {
     const chat = chatFor(id);
     Object.assign(chat, { state: "loading", error: null, retry: null });
@@ -149,6 +155,9 @@ export function mount(element, { runId, suspects, closed = false }) {
     ask(current, text);
   }
 
+  // Show the question at once (pending), then the reply when it comes. id is
+  // kept so a reply still lands in the right conversation if the player
+  // switches suspects while waiting.
   async function ask(id, text) {
     const chat = chatFor(id);
     const question = { role: "player", text, pending: true };
@@ -180,12 +189,15 @@ export function mount(element, { runId, suspects, closed = false }) {
     if (id === current) render();
   }
 
+  // Asking is allowed only when the run is open, this conversation has loaded,
+  // nothing is already on its way, and questions remain.
   function canAsk(chat) {
     return !stopped && chat.state === "ready" && !chat.sending && questionsLeft > 0;
   }
 
   // --- Drawing ------------------------------------------------------------
 
+  // Redraw everything for the current suspect from the state above.
   function render() {
     const suspect = suspectById(current);
     const name = firstName(suspect);
@@ -217,6 +229,7 @@ export function mount(element, { runId, suspects, closed = false }) {
     showCount();
   }
 
+  // One message bubble. data-colour gives a suspect's bubbles their colour.
   function line(message, suspect) {
     const fromSuspect = message.role === "suspect";
     return el("li", {

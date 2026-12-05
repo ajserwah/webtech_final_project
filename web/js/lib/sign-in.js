@@ -22,6 +22,7 @@ export function signInHref({ mode } = {}) {
   const fake = new URLSearchParams(location.search).get("fake");
   if (fake !== null) params.set("fake", fake);
   // "fake" with no outcomes is written bare, the way the pages read it
+  // Turns "fake=" (empty value) into "fake", at the start, middle or end.
   return `/sign-in.html?${params.toString().replace(/(^|&)fake=(&|$)/, "$1fake$2")}`;
 }
 
