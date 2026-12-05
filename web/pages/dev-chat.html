@@ -14,7 +14,8 @@
 
     <!-- Development only: shows the suspect chat piece on its own. play.html
          now mounts the piece too, so this page (and js/pages/dev-chat.js) can
-         be deleted once nobody needs it. It is still served in production.
+         be deleted once nobody needs it. Production answers 404 for it
+         (server/dev-pages.js).
          /dev-chat.html?fake                              fake data, every reply works
          /dev-chat.html?fake=chat.send.chatUnavailable    see one error (any chat.* fixture)
          /dev-chat.html?run=<runId>                       a real run on the server -->

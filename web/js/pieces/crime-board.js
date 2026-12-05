@@ -9,6 +9,7 @@
 import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
 import { linkClue, unlinkClue } from "/js/lib/api.js";
+import { suspectClass } from "/js/lib/suspect-colour.js";
 
 // One string per (clue, suspect) pair, so pins fit in a Set.
 const linkKey = (clueId, suspectId) => `${clueId}|${suspectId}`;
@@ -55,7 +56,6 @@ export function mount(root, { run, caseData }) {
   // One suspect's card: name, role, the clues pinned on them, and a Pin or
   // Unpin button for every saved clue.
   function exhibit(suspect, index) {
-    const colour = (index % 4) + 1; // suspect-1 to suspect-4, as in suspect-list.js
     const firstName = suspect.firstName ?? suspect.name.split(" ")[0];
     const pinned = clues.filter((clue) => links.has(linkKey(clue.clueId, suspect.id)));
 
@@ -76,7 +76,7 @@ export function mount(root, { run, caseData }) {
 
     return el("li", { class: "cc-exhibit play-board__exhibit", "aria-labelledby": `board-suspect-${suspect.id}` },
       el("span", { class: "cc-pin", "aria-hidden": "true" }),
-      el("span", { class: colour === 1 ? "cc-suspect play-board__chip" : `cc-suspect cc-suspect--${colour} play-board__chip` },
+      el("span", { class: `cc-suspect ${suspectClass(index)} play-board__chip` },
         `${firstName} · ${suspect.handle}`),
       el("div", {},
         el("h3", { class: "play-board__name", id: `board-suspect-${suspect.id}` }, suspect.name),

@@ -59,7 +59,8 @@ class PgSessionStore extends session.Store {
       .catch((err) => callback?.(err));
   }
 
-  // Pushes the expiry forward when a cookie is reused (rolling expiry).
+  // Pushes the expiry forward when a cookie is reused (rolling expiry). The
+  // browser's cookie rolls too (rolling: true in server/api/session.js).
   touch(sid, sess, callback) {
     db.query("UPDATE sessions SET expire = to_timestamp($2) WHERE sid = $1 AND expire > NOW()", [
       sid,

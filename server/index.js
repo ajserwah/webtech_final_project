@@ -69,6 +69,10 @@ if (config.game) {
   // JSON API: body parsing, routes, 404 and error responses all live in server/api.
   gameApp.use("/api", require("./api"));
 
+  // Development-only pages (dev-chat.html) are a 404 in production. Before the
+  // static folders, which would otherwise serve them. See server/dev-pages.js.
+  gameApp.use(require("./dev-pages").devPagesGuard());
+
   // Pages live in web/pages but are served from the root: /play.html, /cases.html
   gameApp.use(express.static(path.join(WEB, "pages")));
   // CSS and JS: /css/..., /js/...

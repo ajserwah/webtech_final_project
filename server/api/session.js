@@ -55,8 +55,12 @@ function createSession(env = process.env, options = {}) {
     store: options.store ?? sessionStore(env),
     // resave false: don't rewrite an unchanged session on every request.
     // saveUninitialized false: no cookie or stored row until someone logs in.
+    // rolling: every response to a signed-in player sends the cookie again
+    // with a fresh week, matching the store's touch(), so an active player
+    // isn't signed out 7 days after logging in.
     resave: false,
     saveUninitialized: false,
+    rolling: true,
     cookie: { ...cookieOptions(env), maxAge: WEEK_MS },
   });
 }
