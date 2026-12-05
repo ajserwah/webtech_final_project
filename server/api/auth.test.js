@@ -137,6 +137,21 @@ test("accounts and sessions", { skip: SKIP_DB }, async (t) => {
     assert.notStrictEqual(api.cookie, first, "a new session id on each login");
   });
 
+  await t.test("the cookie rolls: each signed-in request sends it again with a fresh week", async () => {
+    const api = client(base);
+    await api.call("POST", "/auth/login", { email, password });
+    const me = await api.call("GET", "/me");
+    assert.strictEqual(me.status, 200);
+    assert.ok(me.setCookie, "GET /me sends cc.sid again");
+    const expires = Date.parse(me.setCookie.match(/Expires=([^;]+)/i)[1]);
+    const week = 7 * 24 * 60 * 60 * 1000;
+    assert.ok(Math.abs(expires - (Date.now() + week)) < 60 * 1000, "expires a week from now");
+
+    // Signed out, nothing is stored, so no cookie is sent.
+    const signedOut = await client(base).call("GET", "/me");
+    assert.strictEqual(signedOut.setCookie, undefined);
+  });
+
   await t.test("wrong password and unknown email give the same 401 badLogin", async () => {
     const api = client(base);
     const wrong = await api.call("POST", "/auth/login", { email, password: "wrong password" });
