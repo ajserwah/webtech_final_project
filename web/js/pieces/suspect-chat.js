@@ -8,7 +8,7 @@
 // button and toolkit do: the conversation stays readable, asking stops.
 //
 // suspects is case.json's list in script order; that order sets each
-// suspect's colour (suspect-1 to suspect-4). The conversation lives on the
+// suspect's colour (lib/suspect-colour.js). The conversation lives on the
 // server: picking a suspect fetches it with api.chatHistory, and nothing is
 // kept in storage. Replies are untrusted text and only ever go in through
 // el(), never innerHTML.
@@ -19,6 +19,7 @@
 import * as api from "/js/lib/api.js";
 import { el, clear } from "/js/lib/dom.js";
 import { on } from "/js/lib/events.js";
+import { suspectClass, suspectColour } from "/js/lib/suspect-colour.js";
 
 const MAX_LENGTH = 500; // see fixtures/README.md: longer is badBody
 
@@ -45,7 +46,7 @@ export function mount(element, { runId, suspects, closed = false }) {
 
   const chips = suspects.map((suspect, index) =>
     el("button", {
-      class: index === 0 ? "cc-suspect" : `cc-suspect cc-suspect--${index + 1}`,
+      class: `cc-suspect ${suspectClass(index)}`,
       type: "button",
       "aria-pressed": "false",
       onClick: () => select(suspect.id),
@@ -256,7 +257,7 @@ export function mount(element, { runId, suspects, closed = false }) {
   }
 
   function colourOf(suspect) {
-    return suspects.indexOf(suspect) + 1;
+    return suspectColour(suspects.indexOf(suspect));
   }
 }
 

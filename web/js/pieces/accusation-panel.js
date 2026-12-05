@@ -12,6 +12,7 @@
 import { el, clear } from "/js/lib/dom.js";
 import { emit, on } from "/js/lib/events.js";
 import { accuse } from "/js/lib/api.js";
+import { suspectClass } from "/js/lib/suspect-colour.js";
 
 // What the panel says after each result. Ama's line carries the story.
 const AFTER = {
@@ -54,13 +55,12 @@ export function mount(root, { run, caseData }) {
 
     const focusedId = options.contains(document.activeElement) ? document.activeElement.dataset.suspect : null;
     clear(options).append(...suspects.map((suspect, index) => {
-      const colour = (index % 4) + 1; // suspect-1 to suspect-4, as in suspect-list.js
       const firstName = suspect.firstName ?? suspect.name.split(" ")[0];
       const pinned = links.filter((link) => link.suspectId === suspect.id).map((link) => link.clueId);
       const pinsId = `accuse-pins-${suspect.id}`;
       return el("li", { class: "play-accuse__option" },
         el("button", {
-          class: colour === 1 ? "cc-suspect play-accuse__suspect" : `cc-suspect cc-suspect--${colour} play-accuse__suspect`,
+          class: `cc-suspect ${suspectClass(index)} play-accuse__suspect`,
           type: "button",
           "aria-pressed": String(chosen === suspect),
           "aria-describedby": pinsId,
